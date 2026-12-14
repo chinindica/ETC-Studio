@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ETC. Studio Manager</title>
+<meta name="robots" content="noindex"><meta name="description" content="An owners-only business website for a small 3D printing studio. Partners take orders with live pricing, track products, filaments, expenses, customer payments, partner settle-up and profit cashouts. A clean neutral app with tabs, cards and step-by-step price breakdowns.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100,500;100,700;112,800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ===== THEME: change these to rebrand ===== */
+:root{color-scheme:light dark;
+--font-head:"Archivo",system-ui,sans-serif;--font-body:"Inter",system-ui,sans-serif;
+--bg:light-dark(#ffffff,#0e0e0e);--panel:light-dark(#f5f5f4,#1a1a1a);--line:light-dark(#e2e2e0,#2c2c2c);
+--ink:light-dark(#111111,#f2f2f2);--muted:light-dark(#62625f,#a3a3a0);
+--accent:light-dark(#e4002b,#ff4d6a);--accent-ink:#ffffff;
+--good:light-dark(#11803b,#4ade80);--bad:light-dark(#c4001f,#ff6b81);--warn:light-dark(#9a5b00,#fbbf24);
+--radius:10px}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--font-body);overflow-x:clip;padding-bottom:90px}
+h1,h2,h3{font-family:var(--font-head);font-stretch:112%;line-height:1.05;margin:0}
+h1{font-size:clamp(28px,5vw,40px);font-weight:800}
+h2{font-size:22px;font-weight:800;margin:28px 0 12px}
+h3{font-size:17px;font-weight:700}
+a{color:inherit}
+header{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:3px solid var(--ink)}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:1240px;margin:0 auto;padding:10px 16px 0}
+.brand{font-family:var(--font-head);font-stretch:112%;font-weight:800;font-size:24px;text-decoration:none}
+.brand b{color:var(--accent)}
+nav{display:flex;gap:4px;overflow-x:auto;max-width:1240px;margin:0 auto;padding:6px 12px 0;scrollbar-width:none}
+nav a{flex:none;text-decoration:none;padding:10px 12px;font-weight:600;font-size:15px;color:var(--muted);border-bottom:3px solid transparent;margin-bottom:-3px}
+nav a.on{color:var(--ink);border-color:var(--accent)}
+main{max-width:1240px;margin:0 auto;padding:20px 16px}
+.sub{color:var(--muted);margin:6px 0 0}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr))}
+.grid2{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr))}
+.kpi{border-top:3px solid var(--ink);padding:10px 0}
+.kpi .l{color:var(--muted);font-size:14px}
+.kpi .v{font-family:var(--font-head);font-stretch:112%;font-weight:800;font-size:30px;line-height:1.1}
+.kpi .n{font-size:13px;color:var(--muted)}
+.card{background:var(--panel);border-radius:var(--radius);padding:14px 16px}
+.list{display:flex;flex-direction:column;gap:8px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.item{display:block;text-decoration:none;background:var(--panel);border-radius:var(--radius);padding:12px 14px;border:1px solid transparent;cursor:pointer;width:100%;text-align:start;color:inherit;font:inherit}
+.item:hover{border-color:var(--line)}
+.tick{margin-top:8px;padding-top:8px;border-top:1px solid var(--line);min-height:40px}.tick input{width:22px;height:22px;accent-color:var(--accent)}
+.big{font-family:var(--font-head);font-stretch:112%;font-weight:800;font-size:20px;white-space:nowrap}
+.m{color:var(--muted);font-size:14px}
+.pill{display:inline-block;font-size:12px;font-weight:600;padding:2px 9px;border-radius:99px;background:var(--line);white-space:nowrap}
+.pill.Completed{background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent)}
+.pill.Delivered{background:color-mix(in srgb,var(--good) 18%,transparent);color:var(--good)}
+.pill.Cancelled{background:color-mix(in srgb,var(--bad) 15%,transparent);color:var(--bad)}
+.pill.due{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)}
+.good{color:var(--good)}.bad{color:var(--bad)}.warn{color:var(--warn)}
+button,.btn{font:600 15px var(--font-body);min-height:44px;padding:0 16px;border-radius:8px;border:1.5px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+button.pri,.btn.pri{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+button.ghost{border-color:transparent;background:transparent;text-decoration:underline;padding:0 8px}
+button.danger{border-color:var(--bad);color:var(--bad)}
+button:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+form .f{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr))}
+label{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:600}
+label small{font-weight:400;color:var(--muted)}
+input,select,textarea{font:16px var(--font-body);min-height:44px;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);width:100%}
+input:focus,select:focus,textarea:focus{border-color:var(--ink);outline:none}
+label.chk{flex-direction:row;align-items:center;font-weight:500}
+label.chk input{width:22px;min-height:22px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:start;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--muted);font-weight:600}
+td.n,th.n{text-align:end;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.tot td{font-weight:700;border-top:2px solid var(--ink)}
+.scroll{overflow-x:auto}
+.bd{font-size:14px}.bd td{padding:5px 8px}.bd .h td{font-weight:700;padding-top:12px;border-bottom:2px solid var(--line)}
+.bd .x{color:var(--muted);font-size:13px}
+details{background:var(--panel);border-radius:var(--radius);padding:10px 14px;margin-top:10px}
+summary{cursor:pointer;font-weight:600;min-height:28px}
+.line{display:grid;gap:8px;grid-template-columns:2fr 70px 2fr 44px;align-items:end;background:var(--panel);padding:10px;border-radius:8px;margin-bottom:8px}
+@media(max-width:600px){.line{grid-template-columns:1fr 80px}.line .fil{grid-column:1/2}.line .del{grid-column:2/3}}
+.price{position:sticky;bottom:0;background:var(--bg);border-top:3px solid var(--ink);padding:12px 0;margin-top:16px;z-index:5}
+.hnew{min-height:38px}@media(max-width:700px){.hnew{display:none}}@media(min-width:701px){.fab{display:none!important}}
+@media(min-width:900px){#olist{display:grid;grid-template-columns:1fr 1fr}main{padding:28px 24px}}
+.fab{position:fixed;right:16px;bottom:16px;z-index:30;box-shadow:0 6px 20px rgba(0,0,0,.25);border-radius:99px;min-height:56px;padding:0 22px;font-size:16px}
+.note{font-size:14px;color:var(--muted);border-left:3px solid var(--line);padding-left:10px;margin:10px 0}
+.err{color:var(--bad);font-weight:600;font-size:14px}
+dialog{border:none;border-radius:var(--radius);padding:20px;max-width:min(560px,94vw);width:100%;background:var(--bg);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+.bar{height:10px;background:var(--line);border-radius:99px;overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;background:var(--accent)}
+.toast{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-weight:600;z-index:60;display:none}
+.status{font-size:13px;color:var(--muted)}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 14px}.seg button{min-height:38px;font-size:14px;border-color:var(--line)}.seg button.on{border-color:var(--ink);background:var(--ink);color:var(--bg)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--muted)}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<script src="config.js"></script>
+<script src="ghdb.js"></script>
+<script src="auth.js"></script>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header>
+  <div class="top"><a class="brand" href="#home">ETC<b>.</b> Studio</a><span class="row" style="gap:14px"><span class="status" id="sync">Connecting…</span><a class="btn pri hnew" href="#new-order">+ New order</a></span></div>
+  <nav id="nav">
+    <a href="#home">Home</a><a href="#orders">Orders</a><a href="#products">Products</a><a href="#filaments">Filaments</a>
+    <a href="#expenses">Expenses</a><a href="#settle">Settle up</a><a href="#profit">Profit &amp; cashouts</a><a href="#settings">Settings</a>
+  </nav>
+</header>
+<main id="app"><p class="sub">Loading your studio's data…</p></main>
+<a class="btn pri fab" href="#new-order" id="fab">+ New order</a>
+<dialog id="dlg"></dialog>
+<div class="toast" id="toast"></div>
+<script>
+{
+// ---------- helpers ----------
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num = v => { const n = parseFloat(v); return isFinite(n) ? n : 0; };
+const rs = (v, d = 0) => (v < 0 ? '−' : '') + '₹' + Math.abs(v).toLocaleString('en-IN', {minimumFractionDigits: d, maximumFractionDigits: d});
+const rs2 = v => rs(v, 2);
+const pct = v => (v * 100).toFixed(v * 100 % 1 ? 1 : 0) + '%';
+const pad = n => String(n).padStart(2, '0');
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const fdate = s => { if (!s) return '—'; const [y, m, d] = s.split('-'); return `${+d} ${MONTHS[+m - 1]} ${y}`; };
+const fmonth = s => { const [y, m] = s.split('-'); return `${MONTHS[+m - 1]} ${y}`; };
+const uid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const round9 = x => Math.max(49, Math.round((x + 1) / 50) * 50 - 1);           // nearest ₹x49 / ₹x99
+const ceil9 = x => Math.max(49, Math.ceil((x + 1) / 50) * 50 - 1);              // round UP to ₹x49 / ₹x99
+const toast = (t, undo) => { const e = $('#toast'); e.textContent = t; if (undo) { const b = document.createElement('button'); b.textContent = 'Undo'; b.className = 'ghost'; b.style.cssText = 'color:inherit;min-height:32px'; b.onclick = () => { e.style.display = 'none'; undo(); }; e.append(' ', b); } e.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => e.style.display = 'none', undo ? 6000 : 2600); };
+
+// ---------- state ----------
+const COLS = ['products', 'filaments', 'orders', 'expenses', 'settlements', 'cashouts', 'changes'];
+const S = {config: null, ready: false}; COLS.forEach(c => S[c] = []);
+const DEF = {
+  partners: [{id: 'purabi', name: 'Purabi'}, {id: 'chinmay', name: 'Chinmay'}, {id: 'nehi', name: 'Nehi'}],
+  share: 0.2,
+  settings: {elec: 21, designRate: 150, fail: 0.15, packaging: 30, margin: 0.4},
+  printers: [{id: 'p1s', name: 'Bambu Lab P1S', price: 69000, life: 5000, watts: 150, wear: 5}, {id: 'g2', name: 'FlashForge Guider 2', price: 0, life: 3000, watts: 200, wear: 5}],
+  categories: ['Setup (one-time)', 'Filament', 'Tools & spares', 'Packaging', 'Marketing', 'Website & apps', 'Bills & electricity', 'Delivery', 'Other']
+};
+const cfg = () => S.config || DEF;
+const partners = () => cfg().partners;
+const pname = id => (partners().find(p => p.id === id) || {name: id === 'business' ? 'Business' : id}).name;
+const SETTING_LABELS = {elec: 'Electricity ₹ per unit', designRate: 'Default design rate ₹/hr', fail: 'Failed print allowance', packaging: 'Default packaging ₹', margin: 'Default margin'};
+const PRINTER_LABELS = {price: 'Printer price ₹', life: 'Expected life (hrs)', watts: 'Power (watts)', wear: 'Wear & tear ₹/hr'};
+const PRODUCT_LABELS = {grams: 'Filament (g)', hours: 'Print time (hrs)', designHours: 'Design time (hrs)', designRate: 'Design rate ₹/hr', finishing: 'Finishing + extras ₹', packaging: 'Packaging ₹', margin: 'Margin'};
+const PCT_FIELDS = new Set(['fail', 'margin']);
+
+// ---------- price lock: value valid on a date ----------
+function valueAt(kind, ref, field, base, date) {
+  let best = null;
+  for (const c of S.changes) {
+    if (c.kind !== kind || c.ref !== ref || c.field !== field || c.date > date) continue;
+    if (!best || c.date > best.date || (c.date === best.date && (c.createdAt || '') > (best.createdAt || ''))) best = c;
+  }
+  return best ? best.value : base;
+}
+function settingsAt(date) {
+  const s = cfg().settings, o = {};
+  for (const k in SETTING_LABELS) o[k] = num(valueAt('setting', '', k, s[k], date));
+  return o;
+}
+function machineAt(date) {
+  const s = settingsAt(date);
+  const ps = cfg().printers.map(p => {
+    const v = {}; for (const k in PRINTER_LABELS) v[k] = num(valueAt('printer', p.id, k, p[k], date));
+    const dep = v.life ? v.price / v.life : 0, eph = v.watts / 1000 * s.elec;
+    return {...p, ...v, dep, eph, wearH: v.wear, total: dep + eph + v.wear};
+  });
+  const use = ps.reduce((a, b) => (b.total > a.total ? b : a), ps[0] || {dep: 0, eph: 0, wearH: 0, total: 0, name: '—'});
+  return {s, ps, use};
+}
+function productAt(p, date) {
+  const o = {};
+  for (const k in PRODUCT_LABELS) { const v = valueAt('product', p.id, k, p[k], date); o[k] = (v === '' || v === undefined) ? null : v; }
+  return o;
+}
+const filName = f => f ? [f.material, f.colour].filter(Boolean).join(' ') + (f.brand ? ` (${f.brand})` : '') : 'Unknown filament';
+const filPriceAt = (f, date) => num(valueAt('filament', f.id, 'pricePerKg', f.pricePerKg, date));
+
+// cost of one piece of a product (without or with filament)
+function pieceCost(p, date, fil) {
+  const {s, use} = machineAt(date);
+  const v = productAt(p, date);
+  const rate = v.designRate == null ? s.designRate : num(v.designRate);
+  const pack = v.packaging == null ? s.packaging : num(v.packaging);
+  const margin = v.margin == null ? s.margin : num(v.margin);
+  const hrs = num(v.hours), grams = num(v.grams);
+  const r = {date, s, use, v, rate, pack, margin, hrs, grams};
+  r.elec = hrs * use.eph; r.dep = hrs * use.dep; r.wear = hrs * use.wearH;
+  r.machFail = (r.elec + r.dep + r.wear) * s.fail;
+  r.design = num(v.designHours) * rate; r.fin = num(v.finishing);
+  r.noFil = r.elec + r.dep + r.wear + r.machFail + r.design + pack + r.fin;
+  if (fil) {
+    r.kg = filPriceAt(fil, date); r.gpp = r.kg / 1000;
+    r.filCost = grams * r.gpp; r.filFail = r.filCost * s.fail;
+    r.total = r.filCost + r.filFail + r.noFil;
+    r.ok = margin < 1;
+    r.exact = r.ok ? r.total / (1 - margin) : 0;
+    r.unit = r.ok ? round9(r.exact) : 0;
+  }
+  return r;
+}
+function priceRange(p, date) {
+  const fs = S.filaments.filter(f => !f.archived && filPriceAt(f, date) > 0);
+  if (!fs.length) return null;
+  const vals = fs.map(f => pieceCost(p, date, f).unit);
+  return [Math.min(...vals), Math.max(...vals)];
+}
+// whole order maths
+function orderCalc(o) {
+  const date = o.date || today();
+  const lines = (o.items || []).map(it => {
+    const p = S.products.find(x => x.id === it.productId), f = S.filaments.find(x => x.id === it.filamentId);
+    const qty = Math.max(1, Math.round(num(it.qty) || 1));
+    if (!p) return {it, qty, err: 'Product not found'};
+    if (!f) return {it, qty, p, err: 'Pick a filament'};
+    const c = pieceCost(p, date, f);
+    if (!c.ok) return {it, qty, p, f, err: 'Check margin'};
+    return {it, qty, p, f, c, gross: c.unit * qty, designAll: c.design * qty, repeated: c.design * (qty - 1), cost: c.total * qty - c.design * (qty - 1)};
+  });
+  const r = {lines, date, err: lines.find(l => l.err)?.err || (lines.length ? '' : 'Add a product')};
+  r.gross = lines.reduce((a, l) => a + (l.gross || 0), 0);
+  r.repeated = lines.reduce((a, l) => a + (l.repeated || 0), 0);
+  r.cost = lines.reduce((a, l) => a + (l.cost || 0), 0);
+  r.discount = Math.max(0, num(o.discount));
+  r.lowest = r.repeated > 0 ? ceil9(r.gross - r.repeated) : null;
+  if (!r.err && r.discount >= r.gross && r.discount > 0) r.err = 'Discount too big';
+  r.final = r.err ? 0 : (r.discount === 0 ? r.gross : round9(r.gross - r.discount));
+  r.profit = r.final - r.cost; r.margin = r.final ? r.profit / r.final : 0;
+  r.received = (o.payments || []).reduce((a, p) => a + num(p.amount), 0);
+  r.due = o.status === 'Cancelled' ? 0 : r.final - r.received;
+  r.belowLowest = r.lowest != null && r.discount > 0 && r.final < r.lowest;
+  return r;
+}
+
+// ---------- money roll-ups ----------
+function money() {
+  const live = S.orders.filter(o => o.status !== 'Cancelled').map(o => ({o, c: orderCalc(o)}));
+  const running = S.expenses.filter(e => e.category !== 'Setup (one-time)');
+  const m = {};
+  const mk = k => m[k] ||= {sales: 0, orders: 0, running: 0, received: 0, setup: 0};
+  live.forEach(({o, c}) => { if (!c.err) { const k = mk(o.date.slice(0, 7)); k.sales += c.final; k.orders++; } });
+  S.orders.forEach(o => (o.payments || []).forEach(p => mk((p.date || o.date).slice(0, 7)).received += num(p.amount)));
+  S.expenses.forEach(e => { const k = mk(e.date.slice(0, 7)); if (e.category === 'Setup (one-time)') k.setup += num(e.amount); else k.running += num(e.amount); });
+  const months = Object.keys(m).sort().map(k => ({k, ...m[k], profit: m[k].sales - m[k].running}));
+  const t = {
+    sales: live.reduce((a, x) => a + (x.c.err ? 0 : x.c.final), 0),
+    orderProfit: live.reduce((a, x) => a + (x.c.err ? 0 : x.c.profit), 0),
+    received: S.orders.reduce((a, o) => a + (o.payments || []).reduce((b, p) => b + num(p.amount), 0), 0),
+    due: live.reduce((a, x) => a + (x.c.err ? 0 : Math.max(0, x.c.due)), 0),
+    running: running.reduce((a, e) => a + num(e.amount), 0),
+    setup: S.expenses.filter(e => e.category === 'Setup (one-time)').reduce((a, e) => a + num(e.amount), 0),
+    bizPaid: S.expenses.filter(e => e.paidBy === 'business').reduce((a, e) => a + num(e.amount), 0),
+    cashedOut: S.cashouts.reduce((a, c) => a + num(c.amount), 0),
+    liveCount: live.length
+  };
+  t.bookedProfit = t.sales - t.running;
+  t.cashProfit = t.received - t.running;                 // profit actually in hand
+  t.pool = Math.max(0, t.cashProfit);
+  t.share = cfg().share; t.keep = 1 - 3 * t.share;
+  t.partners = partners().map(p => {
+    const earned = t.pool * t.share, taken = S.cashouts.filter(c => c.partner === p.id).reduce((a, c) => a + num(c.amount), 0);
+    return {...p, earned, taken, avail: earned - taken};
+  });
+  t.businessKeeps = t.pool * t.keep;
+  t.cash = t.received - t.bizPaid - t.cashedOut;        // money that should be in the business account
+  return {months, t};
+}
+function settle() {
+  const ps = partners();
+  const paidEx = S.expenses.filter(e => ps.some(p => p.id === e.paidBy));
+  const total = paidEx.reduce((a, e) => a + num(e.amount), 0), fair = total / ps.length;
+  const rows = ps.map(p => {
+    const paid = paidEx.filter(e => e.paidBy === p.id).reduce((a, e) => a + num(e.amount), 0);
+    const sent = S.settlements.filter(s => s.from === p.id).reduce((a, s) => a + num(s.amount), 0);
+    const got = S.settlements.filter(s => s.to === p.id).reduce((a, s) => a + num(s.amount), 0);
+    return {...p, paid, sent, got, net: paid + sent - got - fair};
+  });
+  const credSum = rows.reduce((a, r) => a + (r.net > 0.5 ? r.net : 0), 0);
+  const pays = [];
+  rows.forEach(d => { if (d.net < -0.5) rows.forEach(c => { if (c.net > 0.5) pays.push({from: d, to: c, amt: -d.net * c.net / credSum}); }); });
+  return {total, fair, rows, pays};
+}
+
+// ---------- db ----------
+let db = null, canWrite = true;
+async function save(col, id, data) {
+  if (!db) { toast('Not connected, nothing saved'); throw new Error('no db'); }
+  try { await db.doc(`${col}/${id}`).set(data); }
+  catch (e) { if (e?.code === 'invalid_argument') { canWrite = false; } toast(e?.code === 'quota_exceeded' ? 'Storage is full' : 'Could not save: ' + (e?.message || e?.code || 'error')); throw e; }
+}
+async function del(col, id) { if (!db) return; try { await db.doc(`${col}/${id}`).delete(); } catch (e) { toast('Could not delete'); throw e; } }
+const rawOf = (col, id) => { const x = S[col].find(d => d.id === id); if (!x) return null; const c = {...x}; delete c.id; return JSON.parse(JSON.stringify(c)); };
+
+// ---------- dialog ----------
+const dlg = $('#dlg');
+function ask(html, onOk, okLabel = 'Yes', danger = false) {
+  dlg.innerHTML = `<div>${html}</div><div class="acts"><button class="${danger ? 'danger' : 'pri'}" id="dOk">${esc(okLabel)}</button><button id="dNo">Cancel</button></div>`;
+  dlg.showModal();
+  $('#dNo').onclick = () => dlg.close();
+  $('#dOk').onclick = async () => { $('#dOk').disabled = true; try { await onOk(); dlg.close(); } catch (e) { $('#dOk').disabled = false; } };
+}
+function showDialog(html, bind) { dlg.innerHTML = html; dlg.showModal(); bind && bind(dlg); }
+
+// ---------- views ----------
+const V = {};
+let route = 'home', param = '';
+const optList = (arr, sel, lab = x => x.name, val = x => x.id) => arr.map(x => `<option value="${esc(val(x))}" ${val(x) === sel ? 'selected' : ''}>${esc(lab(x))}</option>`).join('');
+const partnerOpts = (sel, withBiz) => optList(partners(), sel) + (withBiz ? `<option value="business" ${sel === 'business' ? 'selected' : ''}>Business money</option>` : '');
+const statusPill = (o, c) => `<span class="pill ${esc(o.status)}">${esc(o.status || 'In progress')}</span>` + (c && !c.err && o.status !== 'Cancelled' ? (c.due > 0.5 ? ` <span class="pill due">${rs(c.due)} to collect</span>` : c.final > 0 ? ` <span class="pill Delivered">${o.status === 'Delivered' ? 'Paid ✓' : 'Prepaid ✓'}</span>` : '') : '');
+const itemsText = o => (o.items || []).map(it => { const p = S.products.find(x => x.id === it.productId); return `${p ? p.name.trim() : '?'} × ${it.qty}`; }).join(', ');
+
+V.home = () => {
+  const {t, months} = money(), st = settle();
+  const recent = [...S.orders].sort((a, b) => (b.date + b.createdAt).localeCompare(a.date + a.createdAt)).slice(0, 5);
+  const thisM = months.find(m => m.k === today().slice(0, 7)) || {sales: 0, running: 0, profit: 0, orders: 0};
+  return `<h1>Studio at a glance</h1><p class="sub">${fdate(today())} · ${t.liveCount} orders so far</p>
+  <h2>Money</h2><div class="grid">
+   <div class="kpi"><div class="l">Sales booked</div><div class="v">${rs(t.sales)}</div><div class="n">This month ${rs(thisM.sales)}</div></div>
+   <div class="kpi"><div class="l">Received from customers</div><div class="v">${rs(t.received)}</div><div class="n">${rs(t.due)} still to collect</div></div>
+   <div class="kpi"><div class="l">Running costs</div><div class="v">${rs(t.running)}</div><div class="n">Plus ${rs(t.setup)} one-time setup</div></div>
+   <div class="kpi"><div class="l">Profit in hand</div><div class="v ${t.cashProfit < 0 ? 'bad' : 'good'}">${rs(t.cashProfit)}</div><div class="n">Received − running costs</div></div>
+  </div>
+  <h2>Each partner can cash out</h2><div class="grid">${t.partners.map(p => `<div class="kpi"><div class="l">${esc(p.name)}</div><div class="v">${rs(Math.max(0, p.avail))}</div><div class="n">Earned ${rs(p.earned)} · taken ${rs(p.taken)}</div></div>`).join('')}
+   <div class="kpi"><div class="l">Business keeps (${pct(t.keep)})</div><div class="v">${rs(t.businessKeeps)}</div><div class="n"><a href="#profit">Profit &amp; cashouts →</a></div></div></div>
+  <div class="grid2"><div><h2>Latest orders</h2><div class="list">${recent.map(orderCard).join('') || '<p class="m">No orders yet.</p>'}</div><div class="acts"><a class="btn" href="#orders">All orders</a></div></div>
+  <div><h2>Settle up</h2><div class="card">${st.pays.length ? st.pays.map(p => `<div class="row"><span>${esc(p.from.name)} pays ${esc(p.to.name)}</span><span class="big">${rs(p.amt)}</span></div>`).join('') : '<p>Everyone is square.</p>'}
+   <p class="m">Costs paid by partners so far: ${rs(st.total)}, so ${rs(st.fair)} each.</p><a class="btn" href="#settle">Details</a></div></div></div>`;
+};
+
+// next step of an order, shown as a tick box on its card
+function nextStep(o, c) {
+  const st = o.status || 'In progress';
+  if (st === 'Cancelled' || c.err) return null;
+  if (st === 'In progress') return {k: 'Completed', l: 'Printed, mark completed'};
+  if (st === 'Completed') return {k: 'Delivered', l: 'Delivered to customer'};
+  if (st === 'Delivered' && c.due > 0.5) return {k: 'Paid', l: `Paid (${rs(c.due)})`};
+  return null;
+}
+// one step back, so a mistaken tick can always be undone
+function prevStep(o, c) {
+  const st = o.status || 'In progress', pays = o.payments || [];
+  if (pays.length && pays[pays.length - 1].note === 'Marked paid') return {k: 'unpay', l: 'Undo paid'};
+  if (st === 'Delivered') return {k: 'Completed', l: 'Undo delivered'};
+  if (st === 'Completed') return {k: 'In progress', l: 'Undo completed'};
+  return null;
+}
+function orderCard(o) {
+  const c = orderCalc(o), n = nextStep(o, c), b = prevStep(o, c);
+  return `<div class="item ocard"><a href="#order-${esc(o.id)}" style="text-decoration:none;display:block"><div class="row"><div><strong>${esc(o.customer || 'No name')}</strong> <span class="m">· ${fdate(o.date)}</span></div><span class="big">${c.err ? `<span class="err">${esc(c.err)}</span>` : rs(c.final)}</span></div>
+  <div class="row"><span class="m">${esc(itemsText(o))}</span><span>${statusPill(o, c)}</span></div></a>
+  ${n || b ? `<div class="row tick">${n ? `<label class="chk" style="cursor:pointer"><input type="checkbox" data-step="${esc(o.id)}|${n.k}"> ${esc(n.l)}</label>` : '<span></span>'}${b ? `<button class="ghost" style="min-height:36px" data-back="${esc(o.id)}|${b.k}">↩ ${esc(b.l)}</button>` : ''}</div>` : ''}</div>`;
+}
+async function doStep(id, k) {
+  const before = rawOf('orders', id); if (!before) return;
+  const r = JSON.parse(JSON.stringify(before)), o = S.orders.find(x => x.id === id), c = orderCalc(o);
+  if (k === 'Paid') r.payments = [...(r.payments || []), {date: today(), amount: Math.round(c.due * 100) / 100, note: 'Marked paid'}];
+  else { r.status = k; withDone(r); }
+  await save('orders', id, r);
+  toast(k === 'Paid' ? `${o.customer}: marked paid` : `${o.customer}: moved to ${k}`, async () => { await save('orders', id, before); toast('Undone'); });
+}
+async function stepBack(id, k) {
+  const r = rawOf('orders', id); if (!r) return;
+  if (k === 'unpay') r.payments = r.payments.slice(0, -1);
+  else { r.status = k; if (k === 'In progress') delete r.completedOn; }
+  await save('orders', id, r); toast(k === 'unpay' ? 'Payment removed' : `Moved back to ${k}`);
+}
+document.addEventListener('click', e => { const t = e.target.closest('[data-back]'); if (!t) return; t.disabled = true; const [id, k] = t.dataset.back.split('|'); stepBack(id, k).catch(() => { t.disabled = false; }); });
+document.addEventListener('change', e => { const t = e.target.closest('[data-step]'); if (!t) return; t.disabled = true; const [id, k] = t.dataset.step.split('|'); doStep(id, k).catch(() => { t.checked = false; t.disabled = false; }); });
+
+let oFilter = 'all', oSearch = '';
+V.orders = () => {
+  const fs = [['all', 'All'], ['In progress', 'In progress'], ['Completed', 'Completed'], ['Delivered', 'Delivered, unpaid'], ['paid', 'Paid'], ['due', 'To collect'], ['Cancelled', 'Cancelled']];
+  return `<div class="row"><h1>Orders</h1><span class="row" style="gap:8px"><a class="btn" href="#completed">Completed products summary</a><a class="btn pri" href="#new-order">+ New order</a></span></div>
+  <p class="sub">Tick the box on an order to move it along: printed → completed → delivered → paid.</p>
+  <div class="seg" id="ofil">${fs.map(([k, l]) => `<button data-k="${k}" class="${oFilter === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+  <input id="osearch" type="search" placeholder="Search customer or product" value="${esc(oSearch)}" aria-label="Search orders">
+  <div class="list" id="olist" style="margin-top:12px"></div>`;
+};
+function fillOrders() {
+  const el = $('#olist'); if (!el) return;
+  const q = oSearch.toLowerCase();
+  const rows = [...S.orders].sort((a, b) => (b.date + (b.createdAt || '')).localeCompare(a.date + (a.createdAt || ''))).filter(o => {
+    const st = o.status || 'In progress';
+    const c = orderCalc(o), paid = !c.err && c.final > 0 && c.due <= 0.5;
+    if (oFilter === 'due') { if (!(c.due > 0.5 && st !== 'Cancelled')) return false; }
+    else if (oFilter === 'paid') { if (!paid || st === 'Cancelled') return false; }
+    else if (oFilter === 'Delivered') { if (st !== 'Delivered' || paid) return false; }
+    else if (oFilter !== 'all' && st !== oFilter) return false;
+    return !q || (o.customer + ' ' + itemsText(o) + ' ' + (o.phone || '')).toLowerCase().includes(q);
+  });
+  el.innerHTML = rows.map(orderCard).join('') || '<p class="m">No orders match.</p>';
+}
+V.orders.bind = () => {
+  fillOrders();
+  $('#ofil').onclick = e => { const b = e.target.closest('button'); if (!b) return; oFilter = b.dataset.k; render(); };
+  $('#osearch').oninput = e => { oSearch = e.target.value; fillOrders(); };
+};
+
+// ----- breakdown table for one line -----
+function breakdown(l) {
+  const c = l.c; if (!c) return '';
+  const R = (a, b, x = '') => `<tr><td>${a}${x ? `<div class="x">${x}</div>` : ''}</td><td class="n">${b}</td></tr>`;
+  return `<table class="bd"><tbody>
+  <tr class="h"><td colspan="2">Filament: ${esc(filName(l.f))}</td></tr>
+  ${R('Filament cost', rs2(c.filCost), `${c.grams} g × ${rs2(c.gpp)}/g (₹${c.kg}/kg on ${fdate(c.date)})`)}
+  ${R('Failed-print allowance on filament', rs2(c.filFail), `${pct(c.s.fail)} of filament cost`)}
+  <tr class="h"><td colspan="2">Machine (${esc(c.use.name)}, the costlier printer per hour)</td></tr>
+  ${R('Electricity', rs2(c.elec), `${c.hrs} h × ${rs2(c.use.eph)}/h (${c.use.watts} W × ₹${c.s.elec}/unit)`)}
+  ${R('Printer depreciation', rs2(c.dep), `${c.hrs} h × ${rs2(c.use.dep)}/h (${rs(c.use.price)} ÷ ${c.use.life} h)`)}
+  ${R('Wear & tear', rs2(c.wear), `${c.hrs} h × ${rs2(c.use.wearH)}/h`)}
+  ${R('Failed prints (machine part)', rs2(c.machFail), `${pct(c.s.fail)} of the three above`)}
+  <tr class="h"><td colspan="2">Design, packaging, extras</td></tr>
+  ${R('Design', rs2(c.design), `${num(c.v.designHours)} h × ${rs(c.rate)}/h`)}
+  ${R('Packaging', rs2(c.pack))}${R('Finishing + extras', rs2(c.fin))}
+  <tr class="h"><td>Total cost per piece</td><td class="n">${rs2(c.total)}</td></tr>
+  ${R('Exact price', rs2(c.exact), `cost ÷ (1 − ${pct(c.margin)} margin)`)}
+  ${R('<strong>Price per piece</strong>', `<strong>${rs(c.unit)}</strong>`, `nearest ₹49/₹99 (${c.unit - c.exact >= 0 ? '+' : '−'}${rs2(Math.abs(c.unit - c.exact))})`)}
+  ${l.qty > 1 ? R(`× ${l.qty} pieces`, rs(l.gross), `design charged ${l.qty} times = ${rs(l.designAll)}; repeated part ${rs(l.repeated)}`) : ''}
+  ${R('Cost of this line', rs2(l.cost), l.qty > 1 ? `${rs2(c.total)} × ${l.qty} − repeated design ${rs(l.repeated)} (design counted once)` : '')}
+  </tbody></table>`;
+}
+function orderSummary(c, o) {
+  return `<table class="bd"><tbody>
+  <tr><td>Price before discount</td><td class="n">${rs(c.gross)}</td></tr>
+  ${c.repeated > 0 ? `<tr><td>Max discount<div class="x">the repeated design cost</div></td><td class="n">${rs(c.repeated)}</td></tr><tr><td>Lowest price you can go to<div class="x">(price − repeated design), rounded up to ₹49/₹99</div></td><td class="n">${rs(c.lowest)}</td></tr>` : '<tr><td colspan="2" class="x">No repeated design in this order, so no discount room from design.</td></tr>'}
+  <tr><td>Discount</td><td class="n">${c.discount ? '−' + rs(c.discount) : '—'}</td></tr>
+  <tr class="tot"><td>Selling price${c.discount ? '<div class="x">after discount, moved to nearest ₹49/₹99</div>' : ''}</td><td class="n">${c.err ? esc(c.err) : rs(c.final)}</td></tr>
+  <tr><td>Our cost<div class="x">design counted once per product</div></td><td class="n">${rs2(c.cost)}</td></tr>
+  <tr><td><strong>Profit</strong></td><td class="n ${c.profit < 0 ? 'bad' : 'good'}"><strong>${rs(c.profit)}</strong> (${pct(c.margin)})</td></tr>
+  ${o ? `<tr><td>Received so far</td><td class="n">${rs(c.received)}</td></tr><tr><td>Still to collect</td><td class="n">${rs(Math.max(0, c.due))}</td></tr>` : ''}
+  </tbody></table>${c.belowLowest ? '<p class="err">This is below the lowest price. You would be giving away more than the repeated design.</p>' : ''}`;
+}
+
+V.order = () => {
+  const o = S.orders.find(x => x.id === param);
+  if (!o) return `<h1>Order not found</h1><p><a href="#orders">Back to orders</a></p>`;
+  const c = orderCalc(o);
+  return `<p><a href="#orders">← Orders</a></p><div class="row"><div><h1>${esc(o.customer || 'No name')}</h1><p class="sub">${fdate(o.date)}${o.phone ? ' · ' + esc(o.phone) : ''}</p></div><span class="big">${c.err ? '' : rs(c.final)}</span></div>
+  <p>${statusPill(o, c)}</p>${o.note ? `<p class="note">${esc(o.note)}</p>` : ''}
+  <div class="acts"><select id="ost" aria-label="Status" style="width:auto">${STATUSES.map(s => `<option ${s === (o.status || 'In progress') ? 'selected' : ''}>${s}</option>`).join('')}</select>
+   <button class="pri" id="opay">+ Record payment</button><a class="btn" href="#edit-order-${esc(o.id)}">Edit</a><button class="danger" id="odel">Delete</button></div>
+  <div class="grid2"><div><h2>Price &amp; profit</h2><div class="card">${orderSummary(c, o)}</div>
+   <h2>Payments</h2>${(o.payments || []).length ? `<table><thead><tr><th>Date</th><th>Note</th><th class="n">Amount</th><th></th></tr></thead><tbody>${o.payments.map((p, i) => `<tr><td>${fdate(p.date)}</td><td>${esc(p.note || '')}</td><td class="n">${rs(num(p.amount))}</td><td><button class="ghost" data-pdel="${i}" aria-label="Remove payment">Remove</button></td></tr>`).join('')}</tbody></table>` : '<p class="m">Nothing received yet.</p>'}</div>
+  <div><h2>How each price is worked out</h2><p class="m">Using the rates that were valid on the order date (${fdate(c.date)}).</p>
+   ${c.lines.map(l => `<details ${c.lines.length === 1 ? 'open' : ''}><summary>${esc(l.p ? l.p.name : '?')} × ${l.qty}${l.err ? ` · <span class="err">${esc(l.err)}</span>` : ` · ${rs(l.c.unit)} each`}</summary>${breakdown(l)}</details>`).join('')}</div></div>`;
+};
+V.order.bind = () => {
+  const o = S.orders.find(x => x.id === param); if (!o) return;
+  $('#ost').onchange = async e => { await save('orders', o.id, withDone({...rawOf('orders', o.id), status: e.target.value})); toast('Status updated'); };
+  $('#odel').onclick = () => ask(`<h3>Delete this order?</h3><p>${esc(o.customer)} · ${fdate(o.date)}. This can't be undone.</p>`, async () => { await del('orders', o.id); location.hash = 'orders'; }, 'Delete order', true);
+  document.querySelectorAll('[data-pdel]').forEach(b => b.onclick = () => ask('<h3>Remove this payment?</h3>', async () => {
+    const r = rawOf('orders', o.id); r.payments.splice(+b.dataset.pdel, 1); await save('orders', o.id, r);
+  }, 'Remove', true));
+  $('#opay').onclick = () => {
+    const c = orderCalc(o);
+    showDialog(`<h3>Record a payment</h3><form id="pf"><div class="f" style="margin-top:12px">
+      <label>Amount (₹)<input name="amount" type="number" inputmode="decimal" step="any" min="1" required value="${Math.max(0, Math.round(c.due)) || ''}"></label>
+      <label>Date<input name="date" type="date" required value="${today()}"></label>
+      <label>Note<input name="note" placeholder="UPI, cash, advance…"></label></div>
+      <div class="acts"><button class="pri">Save payment</button><button type="button" id="pc">Cancel</button></div></form>`, d => {
+      d.querySelector('#pc').onclick = () => d.close();
+      d.querySelector('#pf').onsubmit = async e => {
+        e.preventDefault(); const f = new FormData(e.target); const r = rawOf('orders', o.id);
+        r.payments = [...(r.payments || []), {date: f.get('date'), amount: num(f.get('amount')), note: f.get('note')}];
+        if (c.due - num(f.get('amount')) <= 0.5 && r.status !== 'Cancelled' && r.status !== 'Delivered') {}
+        await save('orders', o.id, r); d.close(); toast('Payment saved');
+      };
+    });
+  };
+};
+
+// ----- new / edit order -----
+let draft = null;
+function newDraft() { return {date: today(), customer: '', phone: '', items: [{productId: '', qty: 1, filamentId: ''}], discount: 0, status: 'In progress', note: '', paidNow: ''}; }
+V['new-order'] = () => { draft = newDraft(); return orderForm(false); };
+V['edit-order'] = () => {
+  const o = S.orders.find(x => x.id === param); if (!o) return '<h1>Order not found</h1>';
+  draft = {...rawOf('orders', o.id), id: o.id}; return orderForm(true);
+};
+function orderForm(edit) {
+  return `<p><a href="${edit ? '#order-' + esc(draft.id) : '#orders'}">← Back</a></p><h1>${edit ? 'Edit order' : 'New order'}</h1>
+  <form id="of" autocomplete="off"><h2>Customer</h2><div class="f">
+   <label>Customer name<input name="customer" required value="${esc(draft.customer)}" list="custs"></label>
+   <label>Phone <small>optional</small><input name="phone" type="tel" value="${esc(draft.phone || '')}"></label>
+   <label>Order date<input name="date" type="date" required value="${esc(draft.date)}"></label>
+   <label>Status<select name="status">${STATUSES.map(s => `<option ${s === draft.status ? 'selected' : ''}>${s}</option>`).join('')}</select></label></div>
+   <datalist id="custs">${[...new Set(S.orders.map(o => o.customer).filter(Boolean))].map(c => `<option value="${esc(c)}">`).join('')}</datalist>
+   <h2>What they want</h2><div id="lines"></div><button type="button" id="addl">+ Add another product</button>
+   <h2>Discount &amp; notes</h2><div class="f">
+   <label>Discount on whole order (₹)<input name="discount" type="number" inputmode="decimal" min="0" step="any" value="${draft.discount || ''}" placeholder="0"></label>
+   ${edit ? '' : '<label class="chk" style="align-self:end;min-height:44px"><input type="checkbox" name="prepaid"> Prepaid: customer paid the full price now</label><label>Or advance paid now (₹) <small>optional</small><input name="paidNow" type="number" inputmode="decimal" min="0" step="any"></label>'}
+   <label style="grid-column:1/-1">Note <small>optional</small><textarea name="note" rows="2">${esc(draft.note || '')}</textarea></label></div>
+   <div class="price" id="pv"></div>
+   <div class="acts"><button class="pri" id="osave">${edit ? 'Save changes' : 'Save order'}</button><a class="btn" href="${edit ? '#order-' + esc(draft.id) : '#orders'}">Cancel</a></div></form>`;
+}
+function drawLines() {
+  const prods = S.products.filter(p => !p.archived || draft.items.some(i => i.productId === p.id));
+  const fils = S.filaments.filter(f => !f.archived || draft.items.some(i => i.filamentId === f.id));
+  $('#lines').innerHTML = draft.items.map((it, i) => `<div class="line" data-i="${i}">
+   <label>Product<select data-k="productId"><option value="">Pick…</option>${optList(prods, it.productId)}</select></label>
+   <label>Qty<input data-k="qty" type="number" inputmode="numeric" min="1" step="1" value="${esc(it.qty)}"></label>
+   <label class="fil">Filament / colour<select data-k="filamentId"><option value="">Pick…</option>${optList(fils, it.filamentId, f => filName(f) + ' · ₹' + filPriceAt(f, draft.date) + '/kg')}</select></label>
+   <button type="button" class="ghost del" data-rm="${i}" aria-label="Remove line" ${draft.items.length < 2 ? 'disabled' : ''}>✕</button></div>`).join('');
+}
+function drawPreview() {
+  const c = orderCalc(draft);
+  const pv = $('#pv'); if (!pv) return;
+  if (c.lines.every(l => !l.p)) { pv.innerHTML = '<p class="m">Pick a product and filament to see the price.</p>'; return; }
+  pv.innerHTML = `<div class="row"><div><div class="m">Selling price</div><div class="big" style="font-size:30px">${c.err ? `<span class="err">${esc(c.err)}</span>` : rs(c.final)}</div></div>
+   <div style="text-align:end">${c.err ? '' : `<div class="${c.profit < 0 ? 'bad' : 'good'}"><strong>Profit ${rs(c.profit)}</strong> · ${pct(c.margin)}</div>`}
+   ${c.repeated > 0 ? `<div class="m">Max discount ${rs(c.repeated)} · lowest ${rs(c.lowest)}</div>` : ''}</div></div>
+   ${c.belowLowest ? '<p class="err">Below the lowest price.</p>' : ''}
+   <details><summary>Full breakdown</summary>${orderSummary(c)}${c.lines.map(l => l.c ? `<h3 style="margin-top:12px">${esc(l.p.name)} × ${l.qty}</h3>${breakdown(l)}` : '').join('')}</details>`;
+}
+const formBind = () => {
+  drawLines(); drawPreview();
+  const f = $('#of');
+  f.addEventListener('input', e => {
+    const t = e.target, line = t.closest('.line');
+    if (line) { draft.items[+line.dataset.i][t.dataset.k] = t.dataset.k === 'qty' ? t.value : t.value; }
+    else if (t.name) draft[t.name] = t.type === 'checkbox' ? t.checked : t.value;
+    if (t.name === 'prepaid') { const pn = $('[name=paidNow]'); if (pn) { pn.disabled = t.checked; if (t.checked) { pn.value = ''; draft.paidNow = ''; } } }
+    if (t.name === 'date') drawLines();
+    drawPreview();
+  });
+  f.addEventListener('change', e => { if (e.target.tagName === 'SELECT') { const line = e.target.closest('.line'); if (line) draft.items[+line.dataset.i][e.target.dataset.k] = e.target.value; drawPreview(); } });
+  $('#lines').onclick = e => { const b = e.target.closest('[data-rm]'); if (b) { draft.items.splice(+b.dataset.rm, 1); drawLines(); drawPreview(); } };
+  $('#addl').onclick = () => { const last = draft.items[draft.items.length - 1]; draft.items.push({productId: '', qty: 1, filamentId: last?.filamentId || ''}); drawLines(); drawPreview(); };
+  f.onsubmit = async e => {
+    e.preventDefault();
+    const c = orderCalc(draft);
+    if (c.err) { toast(c.err); return; }
+    const id = draft.id || uid('o');
+    const rec = {date: draft.date, customer: draft.customer.trim(), phone: (draft.phone || '').trim(), status: draft.status,
+      items: draft.items.map(i => ({productId: i.productId, qty: Math.max(1, Math.round(num(i.qty) || 1)), filamentId: i.filamentId})),
+      discount: Math.max(0, num(draft.discount)), note: draft.note || '', payments: draft.payments || [], createdAt: draft.createdAt || new Date().toISOString()};
+    if (draft.completedOn) rec.completedOn = draft.completedOn;
+    if (!draft.id && draft.prepaid) rec.payments = [{date: draft.date, amount: c.final, note: 'Prepaid'}];
+    else if (!draft.id && num(draft.paidNow) > 0) rec.payments = [{date: draft.date, amount: num(draft.paidNow), note: 'Advance'}];
+    withDone(rec, draft.status !== (S.orders.find(x => x.id === draft.id)?.status));
+    $('#osave').disabled = true;
+    try { await save('orders', id, rec); toast('Order saved'); location.hash = 'order-' + id; } catch (_) { $('#osave').disabled = false; }
+  };
+};
+V['new-order'].bind = formBind; V['edit-order'].bind = formBind;
+
+// ----- products -----
+const STATUSES = ['In progress', 'Completed', 'Delivered', 'Cancelled'];
+// remember the day an order was finished (Completed, or Delivered if it skipped Completed)
+function withDone(r, changed = true) {
+  if (r.status === 'Completed' || r.status === 'Delivered') { if (!r.completedOn && changed) r.completedOn = today(); }
+  else if (r.status === 'In progress') delete r.completedOn;
+  return r;
+}
+const isDone = o => o.status === 'Completed' || o.status === 'Delivered';
+V.completed = () => {
+  const done = S.orders.filter(isDone);
+  const by = {};
+  done.forEach(o => (o.items || []).forEach(it => {
+    const p = S.products.find(x => x.id === it.productId), k = it.productId;
+    const b = by[k] ||= {name: p ? p.name : 'Unknown product', pieces: 0, orders: new Set(), last: '', colours: {}};
+    b.pieces += num(it.qty); b.orders.add(o.id); const d = o.completedOn || o.date; if (d > b.last) b.last = d;
+    const f = S.filaments.find(x => x.id === it.filamentId); const fn = f ? [f.colour].join('') : '?'; b.colours[fn] = (b.colours[fn] || 0) + num(it.qty);
+  }));
+  const rows = Object.values(by).sort((a, b) => b.pieces - a.pieces);
+  const total = rows.reduce((a, r) => a + r.pieces, 0);
+  const ready = done.filter(o => o.status === 'Completed').sort((a, b) => (a.completedOn || a.date).localeCompare(b.completedOn || b.date));
+  const inProg = S.orders.filter(o => (o.status || 'In progress') === 'In progress');
+  const toMake = inProg.reduce((a, o) => a + (o.items || []).reduce((b, it) => b + num(it.qty), 0), 0);
+  const max = Math.max(1, ...rows.map(r => r.pieces));
+  return `<h1>Completed products</h1><p class="sub">Everything you've finished printing. Mark an order <strong>Completed</strong> when it's printed and ready, then <strong>Delivered</strong> when the customer has it.</p>
+  <div class="grid" style="margin-top:16px">
+   <div class="kpi"><div class="l">Pieces completed</div><div class="v">${total}</div><div class="n">${done.length} orders</div></div>
+   <div class="kpi"><div class="l">Ready to hand over</div><div class="v">${ready.length}</div><div class="n">completed, not delivered yet</div></div>
+   <div class="kpi"><div class="l">Still to print</div><div class="v">${toMake}</div><div class="n">pieces in ${inProg.length} orders in progress</div></div></div>
+  <h2>Ready to hand over</h2><div class="list">${ready.map(o => orderCard(o)).join('') || '<p class="m">Nothing waiting. Orders marked Completed show up here.</p>'}</div>
+  <h2>By product</h2>${rows.length ? `<div class="scroll"><table class="stack"><thead><tr><th>Product</th><th class="n">Pieces</th><th>Colours</th><th class="n">Orders</th><th>Last finished</th></tr></thead><tbody>
+  ${rows.map(r => `<tr><td><strong>${esc(r.name)}</strong><div class="bar"><i style="width:${r.pieces / max * 100}%"></i></div></td><td class="n">${r.pieces}</td><td>${esc(Object.entries(r.colours).map(([c, n]) => `${c} ×${n}`).join(', '))}</td><td class="n">${r.orders.size}</td><td>${fdate(r.last)}</td></tr>`).join('')}
+  <tr class="tot"><td>Total</td><td class="n">${total}</td><td></td><td class="n">${done.length}</td><td></td></tr></tbody></table></div>` : '<p class="m">No completed orders yet.</p>'}
+  <h2>Still to print</h2><div class="list">${inProg.sort((a, b) => a.date.localeCompare(b.date)).map(o => orderCard(o)).join('') || '<p class="m">Nothing in progress.</p>'}</div>`;
+};
+
+V.products = () => {
+  const d = today(), m = machineAt(d);
+  const ps = S.products.filter(p => !p.archived);
+  return `<div class="row"><h1>Products</h1><button class="pri" id="padd">+ Add product</button></div>
+  <p class="sub">Prices don't include filament until an order picks one, so each shows a range from the cheapest to the priciest filament you have. Machine cost now: ${rs2(m.use.total)}/hr (${esc(m.use.name)}).</p>
+  <div class="list" style="margin-top:14px">${ps.map(p => { const c = pieceCost(p, d), r = priceRange(p, d); return `<details><summary><span class="row" style="display:inline-flex;width:calc(100% - 24px)"><span>${esc(p.name)}</span><span class="big">${r ? (r[0] === r[1] ? rs(r[0]) : rs(r[0]) + '–' + rs(r[1])) : '—'}</span></span></summary>
+   <div class="m">Cost without filament ${rs2(c.noFil)} · ${num(c.v.grams)} g · ${num(c.v.hours)} h print · ${num(c.v.designHours)} h design · margin ${pct(c.margin)}</div>
+   <table class="bd"><tbody>
+   <tr><td>Electricity</td><td class="n">${rs2(c.elec)}</td></tr><tr><td>Printer depreciation</td><td class="n">${rs2(c.dep)}</td></tr><tr><td>Wear & tear</td><td class="n">${rs2(c.wear)}</td></tr>
+   <tr><td>Failed prints (machine)</td><td class="n">${rs2(c.machFail)}</td></tr><tr><td>Design (${num(c.v.designHours)} h × ${rs(c.rate)})</td><td class="n">${rs2(c.design)}</td></tr>
+   <tr><td>Packaging${c.v.packaging == null ? ' (default)' : ''}</td><td class="n">${rs2(c.pack)}</td></tr><tr><td>Finishing + extras</td><td class="n">${rs2(c.fin)}</td></tr>
+   <tr class="tot"><td>Cost without filament</td><td class="n">${rs2(c.noFil)}</td></tr></tbody></table>
+   <div class="acts"><button data-pe="${esc(p.id)}">Edit</button><button class="ghost" data-pa="${esc(p.id)}">Hide from new orders</button></div></details>`; }).join('') || '<p class="m">No products yet.</p>'}</div>
+  ${S.products.some(p => p.archived) ? `<h2>Hidden products</h2><div class="list">${S.products.filter(p => p.archived).map(p => `<div class="row card"><span>${esc(p.name)}</span><button data-pu="${esc(p.id)}">Show again</button></div>`).join('')}</div>` : ''}
+  ${historyBlock('product')}`;
+};
+V.products.bind = () => {
+  $('#padd').onclick = () => editEntity('product', null);
+  document.querySelectorAll('[data-pe]').forEach(b => b.onclick = () => editEntity('product', b.dataset.pe));
+  document.querySelectorAll('[data-pa]').forEach(b => b.onclick = async () => { await save('products', b.dataset.pa, {...rawOf('products', b.dataset.pa), archived: true}); toast('Hidden. Old orders keep it.'); });
+  document.querySelectorAll('[data-pu]').forEach(b => b.onclick = async () => { await save('products', b.dataset.pu, {...rawOf('products', b.dataset.pu), archived: false}); });
+  bindHistory();
+};
+
+// generic editor with price lock (product, filament)
+function editEntity(kind, id) {
+  const isP = kind === 'product', col = isP ? 'products' : 'filaments';
+  const ent = id ? S[col].find(x => x.id === id) : null;
+  const cur = ent ? (isP ? productAt(ent, today()) : {pricePerKg: filPriceAt(ent, today())}) : {};
+  const fields = isP ? [['grams', 'Filament needed (g)'], ['hours', 'Print time (hrs)'], ['designHours', 'Design time (hrs)'], ['designRate', 'Design rate ₹/hr', 'blank = default'], ['finishing', 'Finishing + extras ₹'], ['packaging', 'Packaging ₹', 'blank = default'], ['margin', 'Margin %', 'blank = default']]
+    : [['pricePerKg', 'Price per kg (₹)']];
+  const shown = (k, v) => v == null || v === '' ? '' : (k === 'margin' ? +(num(v) * 100).toFixed(2) : v);
+  showDialog(`<h3>${ent ? 'Edit' : 'Add'} ${isP ? 'product' : 'filament'}</h3><form id="ef"><div class="f" style="margin-top:12px">
+   ${isP ? `<label style="grid-column:1/-1">Name<input name="name" required value="${esc(ent?.name || '')}"></label>` :
+    `<label>Material<input name="material" required value="${esc(ent?.material || 'PLA')}"></label><label>Colour<input name="colour" required value="${esc(ent?.colour || '')}"></label><label>Brand <small>optional</small><input name="brand" value="${esc(ent?.brand || '')}"></label><label>Bought on <small>optional</small><input name="boughtOn" type="date" value="${esc(ent?.boughtOn || '')}"></label>`}
+   ${fields.map(([k, l, h]) => `<label>${l}${h ? ` <small>${h}</small>` : ''}<input name="${k}" type="number" inputmode="decimal" step="any" min="0" ${h ? '' : 'required'} value="${esc(shown(k, cur[k]))}"></label>`).join('')}</div>
+   ${ent ? `<div class="card" style="margin-top:14px"><strong>Price lock</strong><p class="m" style="margin:4px 0 10px">Old orders keep the numbers that were valid on their date. New numbers apply from:</p>
+     <label>Apply from<input name="from" type="date" value="${today()}"></label>
+     <label class="chk" style="margin-top:10px"><input type="checkbox" name="fix"> Fix a typo instead (changes old orders too)</label></div>` : ''}
+   <div class="acts"><button class="pri">Save</button><button type="button" id="ec">Cancel</button>${ent && isP ? '' : ''}</div></form>`, d => {
+    d.querySelector('#ec').onclick = () => d.close();
+    d.querySelector('#ef').onsubmit = async e => {
+      e.preventDefault(); const f = new FormData(e.target);
+      const val = k => { const s = f.get(k); if (s === '' || s == null) return null; const n = num(s); return k === 'margin' ? n / 100 : n; };
+      if (isP && val('margin') != null && val('margin') >= 0.95) { toast('Margin must be below 95%'); return; }
+      const base = ent ? rawOf(col, id) : {archived: false, createdAt: new Date().toISOString()};
+      if (isP) base.name = f.get('name').trim(); else { base.material = f.get('material').trim(); base.colour = f.get('colour').trim(); base.brand = f.get('brand').trim(); base.boughtOn = f.get('boughtOn') || ''; }
+      const nid = id || uid(isP ? 'p' : 'f');
+      if (!ent || f.get('fix')) {
+        fields.forEach(([k]) => base[k] = val(k));
+        await save(col, nid, base);
+      } else {
+        await save(col, nid, base);  // names etc.
+        for (const [k] of fields) {
+          const nv = val(k), ov = cur[k] == null ? null : num(cur[k]);
+          if (nv !== ov) await save('changes', uid('c'), {date: f.get('from') || today(), kind, ref: nid, field: k, value: nv, createdAt: new Date().toISOString()});
+        }
+      }
+      d.close(); toast('Saved');
+    };
+  });
+}
+
+// change history block
+function historyBlock(kind) {
+  const ch = S.changes.filter(c => kind === 'setting' ? (c.kind === 'setting' || c.kind === 'printer') : c.kind === kind).sort((a, b) => b.date.localeCompare(a.date));
+  if (!ch.length) return '';
+  const label = c => {
+    if (c.kind === 'setting') return SETTING_LABELS[c.field];
+    if (c.kind === 'printer') return (cfg().printers.find(p => p.id === c.ref)?.name || c.ref) + ': ' + PRINTER_LABELS[c.field];
+    if (c.kind === 'product') return (S.products.find(p => p.id === c.ref)?.name || '?') + ': ' + PRODUCT_LABELS[c.field];
+    return filName(S.filaments.find(p => p.id === c.ref)) + ': price per kg';
+  };
+  const fv = c => c.value == null ? 'blank (default)' : PCT_FIELDS.has(c.field) ? pct(c.value) : c.value;
+  return `<h2>Change history (price lock)</h2><p class="m">Each order uses the values valid on its order date.</p><div class="scroll"><table class="stack"><thead><tr><th>From</th><th>What</th><th>New value</th><th></th></tr></thead><tbody>
+  ${ch.map(c => `<tr><td>${fdate(c.date)}</td><td>${esc(label(c))}</td><td>${esc(fv(c))}</td><td><button class="ghost" data-cdel="${esc(c.id)}">Undo</button></td></tr>`).join('')}</tbody></table></div>`;
+}
+function bindHistory() {
+  document.querySelectorAll('[data-cdel]').forEach(b => b.onclick = () => ask('<h3>Undo this change?</h3><p>Orders from that date go back to the earlier value.</p>', () => del('changes', b.dataset.cdel), 'Undo change', true));
+}
+
+// ----- filaments -----
+V.filaments = () => {
+  const d = today(), fs = S.filaments.filter(f => !f.archived);
+  return `<div class="row"><h1>Filaments we bought</h1><button class="pri" id="fadd">+ Add filament</button></div>
+  <p class="sub">Just the list and price per kg, used to price orders. No stock tracking.</p>
+  <div class="scroll" style="margin-top:14px"><table class="stack"><thead><tr><th>Filament</th><th>Brand</th><th class="n">Price / kg</th><th class="n">Per gram</th><th></th></tr></thead><tbody>
+  ${fs.map(f => { const k = filPriceAt(f, d); return `<tr><td><strong>${esc([f.material, f.colour].join(' '))}</strong>${f.boughtOn ? `<div class="m">bought ${fdate(f.boughtOn)}</div>` : ''}</td><td>${esc(f.brand || '')}</td><td class="n">${rs(k)}</td><td class="n">${rs2(k / 1000)}</td><td><button class="ghost" data-fe="${esc(f.id)}">Edit</button><button class="ghost" data-fa="${esc(f.id)}">Hide</button></td></tr>`; }).join('')}</tbody></table></div>
+  ${S.filaments.some(f => f.archived) ? `<h2>Hidden (used up)</h2><div class="list">${S.filaments.filter(f => f.archived).map(f => `<div class="row card"><span>${esc(filName(f))}</span><button data-fu="${esc(f.id)}">Show again</button></div>`).join('')}</div>` : ''}
+  ${historyBlock('filament')}`;
+};
+V.filaments.bind = () => {
+  $('#fadd').onclick = () => editEntity('filament', null);
+  document.querySelectorAll('[data-fe]').forEach(b => b.onclick = () => editEntity('filament', b.dataset.fe));
+  document.querySelectorAll('[data-fa]').forEach(b => b.onclick = async () => { await save('filaments', b.dataset.fa, {...rawOf('filaments', b.dataset.fa), archived: true}); toast('Hidden. Old orders keep it.'); });
+  document.querySelectorAll('[data-fu]').forEach(b => b.onclick = async () => { await save('filaments', b.dataset.fu, {...rawOf('filaments', b.dataset.fu), archived: false}); });
+  bindHistory();
+};
+
+// ----- expenses -----
+let exCat = 'all';
+V.expenses = () => {
+  const cats = cfg().categories;
+  const list = [...S.expenses].sort((a, b) => b.date.localeCompare(a.date)).filter(e => exCat === 'all' || (exCat === 'setup' ? e.category === 'Setup (one-time)' : exCat === 'running' ? e.category !== 'Setup (one-time)' : false));
+  const sum = list.reduce((a, e) => a + num(e.amount), 0);
+  return `<div class="row"><h1>Expenses</h1><button class="pri" id="eadd">+ Add expense</button></div>
+  <p class="sub">Setup (one-time) buys like the printer don't count against monthly profit. Running costs do.</p>
+  <div class="seg" id="efil">${[['all', 'All'], ['running', 'Running costs'], ['setup', 'Setup (one-time)']].map(([k, l]) => `<button data-k="${k}" class="${exCat === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+  <div class="scroll"><table class="stack"><thead><tr><th>Date</th><th>What</th><th>Category</th><th>Paid by</th><th class="n">Amount</th><th></th></tr></thead><tbody>
+  ${list.map(e => `<tr><td>${fdate(e.date)}</td><td>${esc(e.what)}${e.notes ? `<div class="m">${esc(e.notes)}</div>` : ''}</td><td>${esc(e.category)}</td><td>${esc(pname(e.paidBy))}</td><td class="n">${rs(num(e.amount), num(e.amount) % 1 ? 2 : 0)}</td><td><button class="ghost" data-ee="${esc(e.id)}">Edit</button></td></tr>`).join('')}
+  <tr class="tot"><td>Total</td><td></td><td></td><td></td><td class="n">${rs(sum, sum % 1 ? 2 : 0)}</td><td></td></tr></tbody></table></div>`;
+};
+function expenseForm(id) {
+  const e = id ? S.expenses.find(x => x.id === id) : {date: today(), what: '', category: 'Tools & spares', amount: '', paidBy: '', notes: ''};
+  showDialog(`<h3>${id ? 'Edit' : 'Add'} expense</h3><form id="xf"><div class="f" style="margin-top:12px">
+   <label style="grid-column:1/-1">What<input name="what" required value="${esc(e.what)}"></label>
+   <label>Amount (₹)<input name="amount" type="number" inputmode="decimal" step="any" min="0" required value="${esc(e.amount)}"></label>
+   <label>Date<input name="date" type="date" required value="${esc(e.date)}"></label>
+   <label>Category<select name="category">${cfg().categories.map(c => `<option ${c === e.category ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></label>
+   <label>Paid by<select name="paidBy" required><option value="">Who paid?</option>${partnerOpts(e.paidBy, true)}</select></label>
+   <label style="grid-column:1/-1">Notes <small>optional</small><input name="notes" value="${esc(e.notes || '')}"></label></div>
+   <div class="acts"><button class="pri">Save</button><button type="button" id="xc">Cancel</button>${id ? '<button type="button" class="danger" id="xd">Delete</button>' : ''}</div></form>`, d => {
+    d.querySelector('#xc').onclick = () => d.close();
+    if (id) d.querySelector('#xd').onclick = async () => { await del('expenses', id); d.close(); toast('Deleted'); };
+    d.querySelector('#xf').onsubmit = async ev => {
+      ev.preventDefault(); const f = new FormData(ev.target);
+      await save('expenses', id || uid('e'), {date: f.get('date'), what: f.get('what').trim(), category: f.get('category'), amount: num(f.get('amount')), paidBy: f.get('paidBy'), notes: f.get('notes'), createdAt: e.createdAt || new Date().toISOString()});
+      d.close(); toast('Saved');
+    };
+  });
+}
+V.expenses.bind = () => {
+  $('#eadd').onclick = () => expenseForm(null);
+  $('#efil').onclick = e => { const b = e.target.closest('button'); if (b) { exCat = b.dataset.k; render(); } };
+  document.querySelectorAll('[data-ee]').forEach(b => b.onclick = () => expenseForm(b.dataset.ee));
+};
+
+// ----- settle up -----
+V.settle = () => {
+  const st = settle(), ps = partners();
+  return `<h1>Settle up</h1><p class="sub">You're equal partners, so every cost a partner pays is shared 1/3 each. Whoever paid less than their third pays whoever paid more. Costs paid from business money are left out.</p>
+  <h2>Who pays whom</h2><div class="list">${st.pays.length ? st.pays.map(p => `<div class="card row"><span><strong>${esc(p.from.name)}</strong> pays <strong>${esc(p.to.name)}</strong></span><span class="big">${rs(p.amt)}</span><button data-pay="${esc(p.from.id)}|${esc(p.to.id)}|${Math.round(p.amt)}">Record payment</button></div>`).join('') : '<p class="card">Everyone is square.</p>'}</div>
+  <h2>The maths</h2><div class="scroll"><table><thead><tr><th></th>${ps.map(p => `<th class="n">${esc(p.name)}</th>`).join('')}</tr></thead><tbody>
+  <tr><td>① Paid for the business</td>${st.rows.map(r => `<td class="n">${rs(r.paid)}</td>`).join('')}</tr>
+  <tr><td>② Settle-up money sent</td>${st.rows.map(r => `<td class="n">${rs(r.sent)}</td>`).join('')}</tr>
+  <tr><td>③ Settle-up money received</td>${st.rows.map(r => `<td class="n">${rs(r.got)}</td>`).join('')}</tr>
+  <tr><td>Fair share (${rs(st.total)} ÷ 3)</td>${st.rows.map(() => `<td class="n">${rs(st.fair)}</td>`).join('')}</tr>
+  <tr class="tot"><td>NET = ① + ② − ③ − fair share</td>${st.rows.map(r => `<td class="n ${r.net > 0.5 ? 'good' : r.net < -0.5 ? 'bad' : ''}">${r.net > 0.5 ? 'Gets back ' + rs(r.net) : r.net < -0.5 ? 'Owes ' + rs(-r.net) : 'Square ✓'}</td>`).join('')}</tr></tbody></table></div>
+  <div class="row"><h2>Payments between partners</h2><button class="pri" id="sadd">+ Record payment</button></div>
+  ${S.settlements.length ? `<div class="scroll"><table class="stack"><thead><tr><th>Date</th><th>From</th><th>To</th><th>Note</th><th class="n">Amount</th><th></th></tr></thead><tbody>${[...S.settlements].sort((a, b) => b.date.localeCompare(a.date)).map(s => `<tr><td>${fdate(s.date)}</td><td>${esc(pname(s.from))}</td><td>${esc(pname(s.to))}</td><td>${esc(s.note || '')}</td><td class="n">${rs(num(s.amount))}</td><td><button class="ghost" data-sdel="${esc(s.id)}">Delete</button></td></tr>`).join('')}</tbody></table></div>` : '<p class="m">No payments between partners yet.</p>'}`;
+};
+function settleForm(from = '', to = '', amt = '') {
+  showDialog(`<h3>Record a payment between partners</h3><form id="sf"><div class="f" style="margin-top:12px">
+   <label>From (who paid)<select name="from" required><option value="">Pick…</option>${partnerOpts(from)}</select></label>
+   <label>To (who got it)<select name="to" required><option value="">Pick…</option>${partnerOpts(to)}</select></label>
+   <label>Amount (₹)<input name="amount" type="number" inputmode="decimal" step="any" min="1" required value="${esc(amt)}"></label>
+   <label>Date<input name="date" type="date" required value="${today()}"></label>
+   <label style="grid-column:1/-1">Note <small>optional</small><input name="note" placeholder="UPI, cash, from profit share…"></label></div>
+   <div class="acts"><button class="pri">Save</button><button type="button" id="sc">Cancel</button></div></form>`, d => {
+    d.querySelector('#sc').onclick = () => d.close();
+    d.querySelector('#sf').onsubmit = async e => {
+      e.preventDefault(); const f = new FormData(e.target);
+      if (f.get('from') === f.get('to')) { toast('From and To must be different people'); return; }
+      await save('settlements', uid('s'), {date: f.get('date'), from: f.get('from'), to: f.get('to'), amount: num(f.get('amount')), note: f.get('note'), createdAt: new Date().toISOString()});
+      d.close(); toast('Saved');
+    };
+  });
+}
+V.settle.bind = () => {
+  $('#sadd').onclick = () => settleForm();
+  document.querySelectorAll('[data-pay]').forEach(b => b.onclick = () => { const [f, t, a] = b.dataset.pay.split('|'); settleForm(f, t, a); });
+  document.querySelectorAll('[data-sdel]').forEach(b => b.onclick = () => ask('<h3>Delete this payment?</h3>', () => del('settlements', b.dataset.sdel), 'Delete', true));
+};
+
+// ----- profit & cashouts -----
+V.profit = () => {
+  const {t, months} = money();
+  const mt = months.reduce((a, m) => ({orders: a.orders + m.orders, sales: a.sales + m.sales, running: a.running + m.running, received: a.received + m.received}), {orders: 0, sales: 0, running: 0, received: 0});
+  return `<h1>Profit &amp; cashouts</h1><p class="sub">Any partner can take out their ${pct(t.share)} share whenever they want, up to what they've earned so far.</p>
+  <div class="grid" style="margin-top:16px">${t.partners.map(p => `<div class="card"><div class="row"><h3>${esc(p.name)}</h3><span class="m">${pct(t.share)} share</span></div>
+    <div class="big" style="font-size:30px;margin-top:6px">${rs(Math.max(0, p.avail))}</div><div class="m">available to cash out</div>
+    <div class="bar"><i style="width:${p.earned ? Math.min(100, p.taken / p.earned * 100) : 0}%"></i></div>
+    <div class="m">Earned ${rs(p.earned)} · taken ${rs(p.taken)}</div>${p.avail < -0.5 ? `<div class="err">Took ${rs(-p.avail)} more than earned</div>` : ''}
+    <div class="acts"><button class="pri" data-co="${esc(p.id)}" ${p.avail < 1 ? 'disabled' : ''}>Cash out</button></div></div>`).join('')}</div>
+  <h2>How the shares are worked out</h2><div class="card"><table class="bd"><tbody>
+   <tr><td>Money received from customers</td><td class="n">${rs(t.received)}</td></tr>
+   <tr><td>− Running costs (all expenses except one-time setup)</td><td class="n">${rs(t.running)}</td></tr>
+   <tr class="tot"><td>Profit in hand${t.cashProfit < 0 ? ' (a loss, so nothing to split yet)' : ''}</td><td class="n ${t.cashProfit < 0 ? 'bad' : ''}">${rs(t.cashProfit)}</td></tr>
+   ${t.partners.map(p => `<tr><td>${esc(p.name)} ${pct(t.share)}</td><td class="n">${rs(p.earned)}</td></tr>`).join('')}
+   <tr><td>Business keeps ${pct(t.keep)} (reinvest)</td><td class="n">${rs(t.businessKeeps)}</td></tr>
+   <tr><td>Cash that should be in the business now<div class="x">received − expenses paid from business money − cashouts</div></td><td class="n">${rs(t.cash)}</td></tr></tbody></table>
+   <p class="note">Shares use money actually received, not orders still unpaid, so nobody takes out cash the business hasn't collected yet. If ${rs(t.due)} still to collect comes in, the shares grow.</p></div>
+  <h2>Cashout history</h2>${S.cashouts.length ? `<div class="scroll"><table class="stack"><thead><tr><th>Date</th><th>Who</th><th>Note</th><th class="n">Amount</th><th></th></tr></thead><tbody>${[...S.cashouts].sort((a, b) => (b.date + b.createdAt).localeCompare(a.date + a.createdAt)).map(c => `<tr><td>${fdate(c.date)}</td><td><strong>${esc(pname(c.partner))}</strong> took their share</td><td>${esc(c.note || '')}</td><td class="n">${rs(num(c.amount))}</td><td><button class="ghost" data-codel="${esc(c.id)}">Delete</button></td></tr>`).join('')}</tbody></table></div>` : '<p class="m">No cashouts yet.</p>'}
+  <h2>Month by month</h2><p class="m">Sales are counted in the month of the order (the same as the sheet's Monthly Hisab).</p>
+  <div class="scroll"><table class="stack"><thead><tr><th>Month</th><th class="n">Orders</th><th class="n">Sales</th><th class="n">Received</th><th class="n">Running costs</th><th class="n">Profit</th></tr></thead><tbody>
+  ${months.map(m => `<tr><td>${fmonth(m.k)}</td><td class="n">${m.orders}</td><td class="n">${rs(m.sales)}</td><td class="n">${rs(m.received)}</td><td class="n">${rs(m.running)}</td><td class="n ${m.profit < 0 ? 'bad' : ''}">${rs(m.profit)}</td></tr>`).join('')}
+  <tr class="tot"><td>Total</td><td class="n">${mt.orders}</td><td class="n">${rs(mt.sales)}</td><td class="n">${rs(mt.received)}</td><td class="n">${rs(mt.running)}</td><td class="n">${rs(mt.sales - mt.running)}</td></tr></tbody></table></div>`;
+};
+V.profit.bind = () => {
+  document.querySelectorAll('[data-co]').forEach(b => b.onclick = () => {
+    const {t} = money(), p = t.partners.find(x => x.id === b.dataset.co), max = Math.floor(p.avail);
+    showDialog(`<h3>${esc(p.name)} cashes out</h3><p class="m">Up to ${rs(max)} available. Cash in the business: ${rs(t.cash)}.</p><form id="cf"><div class="f">
+     <label>Amount (₹)<input name="amount" type="number" inputmode="decimal" min="1" max="${max}" step="any" required value="${max}"></label>
+     <label>Date<input name="date" type="date" required value="${today()}"></label>
+     <label style="grid-column:1/-1">Note <small>optional</small><input name="note" placeholder="UPI to own account…"></label></div>
+     <p class="err" id="cwarn"></p><div class="acts"><button class="pri">Confirm cashout</button><button type="button" id="cc">Cancel</button></div></form>`, d => {
+      const amt = d.querySelector('[name=amount]'), w = d.querySelector('#cwarn');
+      const chk = () => { const a = num(amt.value); w.textContent = a > max ? `That's more than ${p.name}'s available ${rs(max)}.` : a > t.cash ? `The business only holds about ${rs(t.cash)} right now.` : ''; };
+      amt.oninput = chk; chk();
+      d.querySelector('#cc').onclick = () => d.close();
+      d.querySelector('#cf').onsubmit = async e => {
+        e.preventDefault(); const f = new FormData(e.target), a = num(f.get('amount'));
+        if (a <= 0 || a > max) { chk(); return; }
+        await save('cashouts', uid('k'), {partner: p.id, amount: a, date: f.get('date'), note: f.get('note'), createdAt: new Date().toISOString()});
+        d.close(); toast(`Noted: ${p.name} took ${rs(a)}`);
+      };
+    });
+  });
+  document.querySelectorAll('[data-codel]').forEach(b => b.onclick = () => ask('<h3>Delete this cashout?</h3><p>Their available share goes back up.</p>', () => del('cashouts', b.dataset.codel), 'Delete', true));
+};
+
+// ----- settings -----
+V.settings = () => {
+  const d = today(), s = settingsAt(d), m = machineAt(d);
+  return `<h1>Settings</h1><p class="sub">Rates used to price every product. Changing one adds it to the history with a date, so old orders keep their old prices.</p>
+  <h2>General rates (now)</h2><div class="scroll"><table class="stack"><thead><tr><th>Rate</th><th class="n">Now</th><th></th></tr></thead><tbody>
+  ${Object.entries(SETTING_LABELS).map(([k, l]) => `<tr><td>${l}</td><td class="n">${PCT_FIELDS.has(k) ? pct(s[k]) : rs(s[k], s[k] % 1 ? 2 : 0)}</td><td><button class="ghost" data-se="setting||${k}">Change</button></td></tr>`).join('')}</tbody></table></div>
+  <h2>Printers (cost per print hour)</h2><div class="grid2">${m.ps.map(p => `<div class="card"><div class="row"><h3>${esc(p.name)}</h3>${p.id === m.use.id ? '<span class="pill">used for pricing</span>' : ''}</div>
+   <table class="bd"><tbody>${Object.entries(PRINTER_LABELS).map(([k, l]) => `<tr><td>${l}</td><td class="n">${p[k].toLocaleString('en-IN')}</td><td><button class="ghost" data-se="printer|${esc(p.id)}|${k}">Change</button></td></tr>`).join('')}
+   <tr class="h"><td>① Depreciation (price ÷ life)</td><td class="n">${rs2(p.dep)}/h</td><td></td></tr><tr><td>② Electricity (W ÷ 1000 × ₹${s.elec})</td><td class="n">${rs2(p.eph)}/h</td><td></td></tr>
+   <tr><td>③ Wear & tear</td><td class="n">${rs2(p.wearH)}/h</td><td></td></tr><tr class="tot"><td>Total</td><td class="n">${rs2(p.total)}/h</td><td></td></tr></tbody></table></div>`).join('')}</div>
+  <p class="note">Prices use whichever printer costs more per hour, so any print is covered on either printer.</p>
+  <h2>Partners</h2><div class="card"><form id="ptf"><div class="f">${partners().map(p => `<label>Partner<input name="${esc(p.id)}" value="${esc(p.name)}" required></label>`).join('')}</div>
+   <p class="m">Each partner gets ${pct(cfg().share)} of profit, the business keeps ${pct(1 - 3 * cfg().share)}.</p><div class="acts"><button>Save names</button></div></form></div>
+  ${historyBlock('setting')}
+  <h2>Export</h2><p class="m">Copy all data as JSON (a backup you can paste anywhere). Every change is also kept in the data repo's history on GitHub.</p><button id="exp">Copy backup</button>
+  <h2>Import a backup</h2><p class="m">Paste a backup copied from this site or the old claude.ai version. Items with the same id are replaced; nothing is deleted.</p>
+  <textarea id="impt" rows="4" placeholder="Paste backup JSON here"></textarea><div class="acts"><button id="imp">Import</button></div>
+  <h2>Account</h2><p class="m">Signed in as ${esc(window.ETC_WHO || '')}.</p><button id="lock">Sign out</button>`;
+};
+V.settings.bind = () => {
+  document.querySelectorAll('[data-se]').forEach(b => b.onclick = () => {
+    const [kind, ref, field] = b.dataset.se.split('|'), isPct = PCT_FIELDS.has(field);
+    const cur = kind === 'setting' ? settingsAt(today())[field] : machineAt(today()).ps.find(p => p.id === ref)[field];
+    const label = kind === 'setting' ? SETTING_LABELS[field] : (cfg().printers.find(p => p.id === ref).name + ': ' + PRINTER_LABELS[field]);
+    showDialog(`<h3>Change ${esc(label)}</h3><form id="gf"><div class="f" style="margin-top:12px">
+     <label>New value${isPct ? ' (%)' : ''}<input name="v" type="number" inputmode="decimal" step="any" min="0" required value="${isPct ? +(cur * 100).toFixed(2) : cur}"></label>
+     <label>Apply from<input name="from" type="date" required value="${today()}"></label></div>
+     <p class="m">Orders before this date keep the old value.</p><div class="acts"><button class="pri">Save</button><button type="button" id="gc">Cancel</button></div></form>`, d => {
+      d.querySelector('#gc').onclick = () => d.close();
+      d.querySelector('#gf').onsubmit = async e => {
+        e.preventDefault(); const f = new FormData(e.target); let v = num(f.get('v')); if (isPct) v /= 100;
+        await save('changes', uid('c'), {date: f.get('from'), kind, ref: kind === 'setting' ? '' : ref, field, value: v, createdAt: new Date().toISOString()});
+        d.close(); toast('Saved');
+      };
+    });
+  });
+  $('#ptf').onsubmit = async e => {
+    e.preventDefault(); const f = new FormData(e.target);
+    const c = JSON.parse(JSON.stringify(cfg())); c.partners = c.partners.map(p => ({...p, name: (f.get(p.id) || p.name).trim()}));
+    await save('config', 'main', c); toast('Names saved');
+  };
+  $('#lock').onclick = () => window.ETC_SIGNOUT();
+  $('#imp').onclick = () => {
+    let data; try { data = JSON.parse($('#impt').value); } catch (_) { toast('That is not a valid backup'); return; }
+    const n = COLS.reduce((a, c) => a + (data[c] || []).length, 0);
+    ask(`<h3>Import ${n} items?</h3><p>Items with the same id are replaced.</p>`, async () => {
+      const b = db.batch();
+      if (data.config) b.set(db.doc('config/main'), data.config);
+      for (const c of COLS) for (const x of (data[c] || [])) { const d = {...x}; delete d.id; b.set(db.doc(`${c}/${x.id}`), d); }
+      await b.commit(); toast(`Imported ${n} items`);
+    }, 'Import');
+  };
+  $('#exp').onclick = async () => {
+    const out = {config: cfg()}; COLS.forEach(c => out[c] = S[c]);
+    try { await navigator.clipboard.writeText(JSON.stringify(out, null, 1)); toast('Backup copied'); } catch (_) { toast('Copy was blocked'); }
+  };
+  bindHistory();
+};
+
+// ---------- router ----------
+function parseHash() {
+  const h = location.hash.slice(1) || 'home';
+  let m;
+  if ((m = h.match(/^edit-order-(.+)$/))) return ['edit-order', m[1]];
+  if ((m = h.match(/^order-(.+)$/))) return ['order', m[1]];
+  return [V[h] ? h : 'home', ''];
+}
+const FORM_VIEWS = new Set(['new-order', 'edit-order']);
+function render(force) {
+  const [r, p] = parseHash();
+  const same = r === route && p === param;
+  if (same && FORM_VIEWS.has(r) && !force) { if ($('#pv')) drawPreview(); return; }   // don't wipe a form someone is typing in
+  if (same && dlg.open) return;                                                       // nor an open dialog
+  const y = same ? scrollY : 0;
+  const openD = same ? [...document.querySelectorAll('#app details')].map(d => d.open) : [];
+  route = r; param = p;
+  if (!S.ready) { $('#app').innerHTML = '<p class="sub">Loading your studio\'s data…</p>'; return; }
+  $('#app').innerHTML = V[r]();
+  V[r].bind && V[r].bind();
+  if (same) { document.querySelectorAll('#app details').forEach((d, i) => { if (openD[i] !== undefined) d.open = openD[i]; }); scrollTo(0, y); } else scrollTo(0, 0);
+  const navKey = {completed: 'orders', order: 'orders', 'new-order': 'orders', 'edit-order': 'orders'}[r] || r;
+  document.querySelectorAll('#nav a').forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + navKey));
+  $('#fab').style.display = FORM_VIEWS.has(r) ? 'none' : '';
+}
+addEventListener('hashchange', () => render(true));
+
+// ---------- start ----------
+(async () => {
+  const sync = $('#sync');
+  const timer = setTimeout(() => { if (!S.ready) sync.textContent = 'Can\'t reach the database yet…'; }, 10000);
+  clearTimeout(timer);
+  let sess = null; try { sess = JSON.parse(localStorage.getItem('etc-session') || sessionStorage.getItem('etc-session') || 'null'); } catch (_) {}
+  const login = msg => {
+    sync.textContent = 'Signed out'; $('#fab').style.display = 'none'; document.querySelector('.hnew').style.display = 'none'; $('#nav').style.display = 'none';
+    $('#app').innerHTML = `<div style="max-width:420px;margin:6vh auto 0"><h1>Owners' login</h1><p class="sub">ETC. Studio dashboard</p>
+      <form id="lf" style="margin-top:20px;display:grid;gap:12px"><label>Login ID<input id="lid" autocomplete="username" required autocapitalize="none"></label>
+      <label>Password<input id="lpw" type="password" autocomplete="current-password" required></label>
+      <label class="chk"><input type="checkbox" id="lrem" checked> Keep me signed in on this device</label>
+      <button class="pri">Sign in</button><p class="err" id="lerr">${esc(msg || '')}</p></form></div>`;
+    $('#lf').onsubmit = async e => {
+      e.preventDefault(); $('#lerr').textContent = 'Checking…';
+      try {
+        const b = await ETC_AUTH.unlock($('#lid').value, $('#lpw').value);
+        const s = JSON.stringify({id: $('#lid').value.trim().toLowerCase(), token: b.token, dk: b.dk});
+        try { ($('#lrem').checked ? localStorage : sessionStorage).setItem('etc-session', s); } catch (_) {}
+        location.reload();
+      } catch (err) { $('#lerr').textContent = err.message; }
+    };
+  };
+  if (!sess) { login(); return; }
+  window.ETC_WHO = sess.id;
+  db = GHDB(window.ETC_DATA, sess.token, await ETC_AUTH.importDataKey(sess.dk));
+  const signOut = () => { try { localStorage.removeItem('etc-session'); sessionStorage.removeItem('etc-session'); } catch (_) {} };
+  try { await db.start(); } catch (e) { if (e.code === 'permission-denied') { signOut(); login(e.message.includes('data key') ? e.message : 'Your access has expired. Ask Chinmay for a new login.'); } else { sync.textContent = 'Can\'t reach GitHub'; $('#app').innerHTML = `<h1>Can't load data</h1><p class="sub">${esc(e.message)}. Check your internet and refresh.</p>`; } return; }
+  window.ETC_SIGNOUT = () => { signOut(); location.reload(); };
+  const got = new Set();
+  let pending = null;
+  const onData = () => { clearTimeout(pending); pending = setTimeout(() => render(), 60); };
+  const markGot = (k, snap) => {
+    if (!snap.metadata.fromCache) got.add(k);
+    if (got.size === COLS.length + 1 && !S.ready) { S.ready = true; clearTimeout(timer); sync.textContent = 'Synced · updates every 20 s'; render(true); return; }
+    if (S.ready) onData();
+  };
+  const fail = e => { clearTimeout(timer); sync.textContent = 'Connection problem: refresh if changes don\'t show'; };
+  db.doc('config/main').onSnapshot(snap => { S.config = snap.exists ? snap.data() : null; markGot('config', snap); }, fail);
+  COLS.forEach(c => db.collection(c).onSnapshot(snap => { S[c] = snap.docs.map(d => ({id: d.id, ...d.data()})); markGot(c, snap); }, fail));
+})();
+}
+</script>
+</body>
+</html>

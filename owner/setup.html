@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>ETC. owners: set up logins</title>
+<style>
+body{font:16px/1.5 system-ui,sans-serif;max-width:720px;margin:0 auto;padding:24px 16px;color:#111;background:#fff}
+h1{font-size:30px;margin:0 0 6px}input,textarea{font:16px system-ui;width:100%;min-height:44px;padding:8px 10px;border:1.5px solid #ccc;border-radius:8px;box-sizing:border-box}
+label{display:block;font-weight:600;font-size:14px;margin:12px 0 4px}.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+button{font:600 15px system-ui;min-height:44px;padding:0 18px;border-radius:8px;border:0;background:#e4002b;color:#fff;cursor:pointer;margin-top:16px}
+.m{color:#555;font-size:14px}textarea{min-height:140px;font-family:ui-monospace,monospace;font-size:13px}
+@media(prefers-color-scheme:dark){body{background:#0e0e0e;color:#f2f2f2}input,textarea{background:#1a1a1a;color:#f2f2f2;border-color:#333}.m{color:#aaa}}
+</style></head><body>
+<h1>Set up owner logins</h1>
+<p class="m">Runs only in your browser; nothing here is sent anywhere. Paste the GitHub access key, choose a login ID and password for each owner, then copy the result. The first time, leave the data key blank and a new one is made.</p>
+<form id="f">
+<label>GitHub access key (fine-grained token, etc-studio, Contents: read and write)</label><input id="tok" type="password" required autocomplete="off">
+<label>Data key <span class="m">(blank the first time; later, paste the one you saved to add or change a login)</span></label><input id="dk" type="password" autocomplete="off">
+<div id="ppl"></div>
+<button>Make logins</button>
+</form>
+<div id="out" hidden><label>logins.json (safe to share: every key inside is locked with that person's password)</label><textarea id="res" readonly></textarea>
+<button type="button" id="cp">Copy</button><p class="m" id="msg"></p><p id="dkout" style="font-weight:600;word-break:break-all"></p></div>
+<script src="auth.js"></script>
+<script>
+{
+const ppl = document.getElementById('ppl');
+['chinmay', 'nehi', 'purabi'].forEach(n => ppl.insertAdjacentHTML('beforeend', `<div class="row"><div><label>Login ID</label><input name="id" value="${n}" required autocapitalize="none"></div><div><label>Password (10+ characters)</label><input name="pw" type="password" minlength="10" required autocomplete="new-password"></div></div>`));
+document.getElementById('f').onsubmit = async e => {
+  e.preventDefault();
+  const ids = [...document.querySelectorAll('[name=id]')].map(x => x.value), pws = [...document.querySelectorAll('[name=pw]')].map(x => x.value);
+  const tok = document.getElementById('tok').value.trim();
+  const dkIn = document.getElementById('dk').value.trim(), dk = dkIn || ETC_AUTH.newDataKey();
+  const users = [];
+  for (let i = 0; i < ids.length; i++) users.push(await ETC_AUTH.make(ids[i], pws[i], {token: tok, dk}));
+  document.getElementById('dkout').textContent = dkIn ? '' : 'Your new DATA KEY (save it in a password manager; it is needed to add a login later, and if all passwords are lost the data cannot be opened without it): ' + dk;
+  document.getElementById('res').value = JSON.stringify({users}, null, 1);
+  document.getElementById('out').hidden = false;
+};
+document.getElementById('cp').onclick = async () => { try { await navigator.clipboard.writeText(document.getElementById('res').value); document.getElementById('msg').textContent = 'Copied.'; } catch (_) { document.getElementById('res').select(); } };
+}
+</script></body></html>
