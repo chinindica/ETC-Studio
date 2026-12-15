@@ -266,7 +266,9 @@ function money() {
     return {...p, earned, taken, avail: earned - taken};
   });
   t.businessKeeps = t.pool * t.keep;
-  t.cash = t.received - t.bizPaid - t.cashedOut;        // money that should be in the business account
+  t.cash = t.received - t.bizPaid - t.cashedOut;        // business money earned and not spent or cashed out
+  t.fund = cfg().emergencyFund ?? 25000;                 // emergency fund kept in the same bank account
+  t.bank = t.cash + t.fund;                              // money in the bank account
   return {months, t};
 }
 function settle() {
@@ -322,6 +324,7 @@ V.home = () => {
    <div class="kpi"><div class="l">Sales booked</div><div class="v">${rs(t.sales)}</div><div class="n">This month ${rs(thisM.sales)}</div></div>
    <div class="kpi"><div class="l">Received from customers</div><div class="v">${rs(t.received)}</div><div class="n">${rs(t.due)} still to collect</div></div>
    <div class="kpi"><div class="l">Running costs</div><div class="v">${rs(t.running)}</div><div class="n">Plus ${rs(t.setup)} one-time setup</div></div>
+   <div class="kpi"><div class="l">Money in the bank</div><div class="v">${rs(t.bank)}</div><div class="n">Includes ${rs(t.fund)} emergency fund</div></div>
    <div class="kpi"><div class="l">Profit in hand</div><div class="v ${t.cashProfit < 0 ? 'bad' : 'good'}">${rs(t.cashProfit)}</div><div class="n">Received − running costs</div></div>
   </div>
   <h2>Each partner can cash out</h2><div class="grid">${t.partners.map(p => `<div class="kpi"><div class="l">${esc(p.name)}</div><div class="v">${rs(Math.max(0, p.avail))}</div><div class="n">Earned ${rs(p.earned)} · taken ${rs(p.taken)}</div></div>`).join('')}
@@ -774,7 +777,9 @@ V.profit = () => {
    <tr class="tot"><td>Profit in hand${t.cashProfit < 0 ? ' (a loss, so nothing to split yet)' : ''}</td><td class="n ${t.cashProfit < 0 ? 'bad' : ''}">${rs(t.cashProfit)}</td></tr>
    ${t.partners.map(p => `<tr><td>${esc(p.name)} ${pct(t.share)}</td><td class="n">${rs(p.earned)}</td></tr>`).join('')}
    <tr><td>Business keeps ${pct(t.keep)} (reinvest)</td><td class="n">${rs(t.businessKeeps)}</td></tr>
-   <tr><td>Cash that should be in the business now<div class="x">received − expenses paid from business money − cashouts</div></td><td class="n">${rs(t.cash)}</td></tr></tbody></table>
+   <tr><td>Business cash<div class="x">received − expenses paid from business money − cashouts</div></td><td class="n">${rs(t.cash)}</td></tr>
+   <tr><td>+ Emergency fund</td><td class="n">${rs(t.fund)}</td></tr>
+   <tr class="tot"><td>Money in the bank account</td><td class="n">${rs(t.bank)}</td></tr></tbody></table>
    <p class="note">Shares use money actually received, not orders still unpaid, so nobody takes out cash the business hasn't collected yet. If ${rs(t.due)} still to collect comes in, the shares grow.</p></div>
   <h2>Cashout history</h2>${S.cashouts.length ? `<div class="scroll"><table class="stack"><thead><tr><th>Date</th><th>Who</th><th>Note</th><th class="n">Amount</th><th></th></tr></thead><tbody>${[...S.cashouts].sort((a, b) => (b.date + b.createdAt).localeCompare(a.date + a.createdAt)).map(c => `<tr><td>${fdate(c.date)}</td><td><strong>${esc(pname(c.partner))}</strong> took their share</td><td>${esc(c.note || '')}</td><td class="n">${rs(num(c.amount))}</td><td><button class="ghost" data-codel="${esc(c.id)}">Delete</button></td></tr>`).join('')}</tbody></table></div>` : '<p class="m">No cashouts yet.</p>'}
   <h2>Month by month</h2><p class="m">Sales are counted in the month of the order (the same as the sheet's Monthly Hisab).</p>
@@ -785,13 +790,13 @@ V.profit = () => {
 V.profit.bind = () => {
   document.querySelectorAll('[data-co]').forEach(b => b.onclick = () => {
     const {t} = money(), p = t.partners.find(x => x.id === b.dataset.co), max = Math.floor(p.avail);
-    showDialog(`<h3>${esc(p.name)} cashes out</h3><p class="m">Up to ${rs(max)} available. Cash in the business: ${rs(t.cash)}.</p><form id="cf"><div class="f">
+    showDialog(`<h3>${esc(p.name)} cashes out</h3><p class="m">Up to ${rs(max)} available. In the bank: ${rs(t.bank)} (of which ${rs(t.fund)} is the emergency fund).</p><form id="cf"><div class="f">
      <label>Amount (₹)<input name="amount" type="number" inputmode="decimal" min="1" max="${max}" step="any" required value="${max}"></label>
      <label>Date<input name="date" type="date" required value="${today()}"></label>
      <label style="grid-column:1/-1">Note <small>optional</small><input name="note" placeholder="UPI to own account…"></label></div>
      <p class="err" id="cwarn"></p><div class="acts"><button class="pri">Confirm cashout</button><button type="button" id="cc">Cancel</button></div></form>`, d => {
       const amt = d.querySelector('[name=amount]'), w = d.querySelector('#cwarn');
-      const chk = () => { const a = num(amt.value); w.textContent = a > max ? `That's more than ${p.name}'s available ${rs(max)}.` : a > t.cash ? `The business only holds about ${rs(t.cash)} right now.` : ''; };
+      const chk = () => { const a = num(amt.value); w.textContent = a > max ? `That's more than ${p.name}'s available ${rs(max)}.` : a > t.cash ? `That would dip into the ${rs(t.fund)} emergency fund (business cash is ${rs(t.cash)}).` : ''; };
       amt.oninput = chk; chk();
       d.querySelector('#cc').onclick = () => d.close();
       d.querySelector('#cf').onsubmit = async e => {
@@ -816,6 +821,8 @@ V.settings = () => {
    <tr class="h"><td>① Depreciation (price ÷ life)</td><td class="n">${rs2(p.dep)}/h</td><td></td></tr><tr><td>② Electricity (W ÷ 1000 × ₹${s.elec})</td><td class="n">${rs2(p.eph)}/h</td><td></td></tr>
    <tr><td>③ Wear & tear</td><td class="n">${rs2(p.wearH)}/h</td><td></td></tr><tr class="tot"><td>Total</td><td class="n">${rs2(p.total)}/h</td><td></td></tr></tbody></table></div>`).join('')}</div>
   <p class="note">Prices use whichever printer costs more per hour, so any print is covered on either printer.</p>
+  <h2>Emergency fund</h2><div class="card"><form id="eff"><div class="f"><label>Emergency fund in the bank (₹)<input name="fund" type="number" inputmode="decimal" min="0" step="any" required value="${cfg().emergencyFund ?? 25000}"></label></div>
+   <p class="m">Counted in "Money in the bank", never in profit or cashouts.</p><div class="acts"><button>Save</button></div></form></div>
   <h2>Partners</h2><div class="card"><form id="ptf"><div class="f">${partners().map(p => `<label>Partner<input name="${esc(p.id)}" value="${esc(p.name)}" required></label>`).join('')}</div>
    <p class="m">Each partner gets ${pct(cfg().share)} of profit, the business keeps ${pct(1 - 3 * cfg().share)}.</p><div class="acts"><button>Save names</button></div></form></div>
   ${historyBlock('setting')}
@@ -841,6 +848,10 @@ V.settings.bind = () => {
       };
     });
   });
+  $('#eff').onsubmit = async e => {
+    e.preventDefault(); const c = JSON.parse(JSON.stringify(cfg())); c.emergencyFund = num(new FormData(e.target).get('fund'));
+    await save('config', 'main', c); toast('Emergency fund saved');
+  };
   $('#ptf').onsubmit = async e => {
     e.preventDefault(); const f = new FormData(e.target);
     const c = JSON.parse(JSON.stringify(cfg())); c.partners = c.partners.map(p => ({...p, name: (f.get(p.id) || p.name).trim()}));
