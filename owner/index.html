@@ -77,8 +77,9 @@ tr.tot td{font-weight:700;border-top:2px solid var(--ink)}
 .bd .x{color:var(--muted);font-size:13px}
 details{background:var(--panel);border-radius:var(--radius);padding:10px 14px;margin-top:10px}
 summary{cursor:pointer;font-weight:600;min-height:28px}
-.line{display:grid;gap:8px;grid-template-columns:2fr 70px 2fr 44px;align-items:end;background:var(--panel);padding:10px;border-radius:8px;margin-bottom:8px}
-@media(max-width:600px){.line{grid-template-columns:1fr 80px}.line .fil{grid-column:1/2}.line .del{grid-column:2/3}}
+.line{display:grid;gap:8px;grid-template-columns:2fr 70px 2fr 110px 44px;align-items:end;background:var(--panel);padding:10px;border-radius:8px;margin-bottom:8px}
+@media(max-width:600px){.line{grid-template-columns:1fr 80px}.line .fil{grid-column:1/2}.line .stk{grid-column:1/2}.line .del{grid-column:2/3}}
+.stk small{display:block;font-weight:400}
 .price{position:sticky;bottom:0;background:var(--bg);border-top:3px solid var(--ink);padding:12px 0;margin-top:16px;z-index:5}
 .hnew{min-height:38px}@media(max-width:700px){.hnew{display:none}}@media(min-width:701px){.fab{display:none!important}}
 @media(min-width:900px){#olist{display:grid;grid-template-columns:1fr 1fr}main{padding:28px 24px}}
@@ -103,7 +104,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 <header>
   <div class="top"><a class="brand" href="#home">ETC<b>.</b> Studio</a><span class="row" style="gap:14px"><span class="status" id="sync">Connecting…</span><a class="btn pri hnew" href="#new-order">+ New order</a></span></div>
   <nav id="nav">
-    <a href="#home">Home</a><a href="#orders">Orders</a><a href="#products">Products</a><a href="#filaments">Filaments</a>
+    <a href="#home">Home</a><a href="#orders">Orders</a><a href="#products">Products</a><a href="#inventory">Inventory</a><a href="#filaments">Filaments</a>
     <a href="#expenses">Expenses</a><a href="#settle">Settle up</a><a href="#profit">Profit &amp; cashouts</a><a href="#settings">Settings</a>
   </nav>
 </header>
@@ -131,7 +132,7 @@ const ceil9 = x => Math.max(49, Math.ceil((x + 1) / 50) * 50 - 1);              
 const toast = (t, undo) => { const e = $('#toast'); e.textContent = t; if (undo) { const b = document.createElement('button'); b.textContent = 'Undo'; b.className = 'ghost'; b.style.cssText = 'color:inherit;min-height:32px'; b.onclick = () => { e.style.display = 'none'; undo(); }; e.append(' ', b); } e.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => e.style.display = 'none', undo ? 6000 : 2600); };
 
 // ---------- state ----------
-const COLS = ['products', 'filaments', 'orders', 'expenses', 'settlements', 'cashouts', 'changes'];
+const COLS = ['products', 'filaments', 'orders', 'expenses', 'settlements', 'cashouts', 'changes', 'stock'];
 const S = {config: null, ready: false}; COLS.forEach(c => S[c] = []);
 const DEF = {
   partners: [{id: 'purabi', name: 'Purabi'}, {id: 'chinmay', name: 'Chinmay'}, {id: 'nehi', name: 'Nehi'}],
@@ -449,7 +450,7 @@ V.order = () => {
   <div class="grid2"><div><h2>Price &amp; profit</h2><div class="card">${orderSummary(c, o)}</div>
    <h2>Payments</h2>${(o.payments || []).length ? `<table><thead><tr><th>Date</th><th>Note</th><th class="n">Amount</th><th></th></tr></thead><tbody>${o.payments.map((p, i) => `<tr><td>${fdate(p.date)}</td><td>${esc(p.note || '')}</td><td class="n">${rs(num(p.amount))}</td><td><button class="ghost" data-pdel="${i}" aria-label="Remove payment">Remove</button></td></tr>`).join('')}</tbody></table>` : '<p class="m">Nothing received yet.</p>'}</div>
   <div><h2>How each price is worked out</h2><p class="m">Using the rates that were valid on the order date (${fdate(c.date)}).</p>
-   ${c.lines.map(l => `<details ${c.lines.length === 1 ? 'open' : ''}><summary>${esc(l.p ? l.p.name : '?')} × ${l.qty}${l.err ? ` · <span class="err">${esc(l.err)}</span>` : ` · ${rs(l.c.unit)} each`}</summary>${breakdown(l)}</details>`).join('')}</div></div>`;
+   ${c.lines.map(l => `<details ${c.lines.length === 1 ? 'open' : ''}><summary>${esc(l.p ? l.p.name : '?')} × ${l.qty}${num(o.items[c.lines.indexOf(l)]?.fromStock) ? ` <span class="m">(${num(o.items[c.lines.indexOf(l)].fromStock)} from stock)</span>` : ''}${l.err ? ` · <span class="err">${esc(l.err)}</span>` : ` · ${rs(l.c.unit)} each`}</summary>${breakdown(l)}</details>`).join('')}</div></div>`;
 };
 V.order.bind = () => {
   const o = S.orders.find(x => x.id === param); if (!o) return;
@@ -507,7 +508,21 @@ function drawLines() {
    <label>Product<select data-k="productId"><option value="">Pick…</option>${optList(prods, it.productId)}</select></label>
    <label>Qty<input data-k="qty" type="number" inputmode="numeric" min="1" step="1" value="${esc(it.qty)}"></label>
    <label class="fil">Filament / colour<select data-k="filamentId"><option value="">Pick…</option>${optList(fils, it.filamentId, f => filName(f) + ' · ₹' + filPriceAt(f, draft.date) + '/kg')}</select></label>
+   ${stockField(it)}
    <button type="button" class="ghost del" data-rm="${i}" aria-label="Remove line" ${draft.items.length < 2 ? 'disabled' : ''}>✕</button></div>`).join('');
+}
+// how many of a product are ready on the shelf (ignores the order being edited)
+function stockOf(pid, skipOrder) {
+  const added = S.stock.filter(x => x.productId === pid).reduce((a, x) => a + num(x.qty), 0);
+  const used = S.orders.filter(o => o.status !== 'Cancelled' && o.id !== skipOrder).reduce((a, o) => a + (o.items || []).filter(i => i.productId === pid).reduce((b, i) => b + num(i.fromStock), 0), 0);
+  return added - used;
+}
+function stockField(it) {
+  if (!it.productId) return '<span class="stk"></span>';
+  const others = draft.items.filter(x => x !== it && x.productId === it.productId).reduce((a, x) => a + num(x.fromStock), 0);
+  const have = Math.max(0, stockOf(it.productId, draft.id) - others);
+  if (!have && !num(it.fromStock)) return '<span class="stk m" style="align-self:center;font-size:13px">None in stock</span>';
+  return `<label class="stk">From stock <small>${have} ready</small><input data-k="fromStock" type="number" inputmode="numeric" min="0" step="1" max="${have}" value="${num(it.fromStock) || ''}" placeholder="0"></label>`;
 }
 function drawPreview() {
   const c = orderCalc(draft);
@@ -530,16 +545,25 @@ const formBind = () => {
     if (t.name === 'date') drawLines();
     drawPreview();
   });
-  f.addEventListener('change', e => { if (e.target.tagName === 'SELECT') { const line = e.target.closest('.line'); if (line) draft.items[+line.dataset.i][e.target.dataset.k] = e.target.value; drawPreview(); } });
+  f.addEventListener('change', e => {
+    const line = e.target.closest('.line');
+    if (e.target.tagName === 'SELECT') { if (line) draft.items[+line.dataset.i][e.target.dataset.k] = e.target.value; if (e.target.dataset.k === 'productId') { const it = draft.items[+line.dataset.i]; it.fromStock = ''; drawLines(); } drawPreview(); }
+  });
   $('#lines').onclick = e => { const b = e.target.closest('[data-rm]'); if (b) { draft.items.splice(+b.dataset.rm, 1); drawLines(); drawPreview(); } };
   $('#addl').onclick = () => { const last = draft.items[draft.items.length - 1]; draft.items.push({productId: '', qty: 1, filamentId: last?.filamentId || ''}); drawLines(); drawPreview(); };
   f.onsubmit = async e => {
     e.preventDefault();
     const c = orderCalc(draft);
     if (c.err) { toast(c.err); return; }
+    for (const it of draft.items) {
+      const want = Math.max(0, Math.round(num(it.fromStock))), q = Math.max(1, Math.round(num(it.qty) || 1));
+      if (want > q) { toast('From stock can\'t be more than the quantity'); return; }
+      const others = draft.items.filter(x => x !== it && x.productId === it.productId).reduce((a, x) => a + Math.round(num(x.fromStock)), 0);
+      if (want && want + others > stockOf(it.productId, draft.id)) { toast('Not enough in stock for ' + (S.products.find(p => p.id === it.productId)?.name || 'that product')); return; }
+    }
     const id = draft.id || uid('o');
     const rec = {date: draft.date, customer: draft.customer.trim(), phone: (draft.phone || '').trim(), status: draft.status,
-      items: draft.items.map(i => ({productId: i.productId, qty: Math.max(1, Math.round(num(i.qty) || 1)), filamentId: i.filamentId})),
+      items: draft.items.map(i => { const r = {productId: i.productId, qty: Math.max(1, Math.round(num(i.qty) || 1)), filamentId: i.filamentId}; const fs = Math.round(num(i.fromStock)); if (fs > 0) r.fromStock = fs; return r; }),
       discount: Math.max(0, num(draft.discount)), note: draft.note || '', payments: draft.payments || [], createdAt: draft.createdAt || new Date().toISOString()};
     if (draft.completedOn) rec.completedOn = draft.completedOn;
     if (!draft.id && draft.prepaid) rec.payments = [{date: draft.date, amount: c.final, note: 'Prepaid'}];
@@ -599,14 +623,15 @@ V.products = () => {
    <tr><td>Failed prints (machine)</td><td class="n">${rs2(c.machFail)}</td></tr><tr><td>Design (${num(c.v.designHours)} h × ${rs(c.rate)})</td><td class="n">${rs2(c.design)}</td></tr>
    <tr><td>Packaging${c.v.packaging == null ? ' (default)' : ''}</td><td class="n">${rs2(c.pack)}</td></tr><tr><td>Finishing + extras</td><td class="n">${rs2(c.fin)}</td></tr>
    <tr class="tot"><td>Cost without filament</td><td class="n">${rs2(c.noFil)}</td></tr></tbody></table>
-   <div class="acts"><button data-pe="${esc(p.id)}">Edit</button><button class="ghost" data-pa="${esc(p.id)}">Hide from new orders</button></div></details>`; }).join('') || '<p class="m">No products yet.</p>'}</div>
-  ${S.products.some(p => p.archived) ? `<h2>Hidden products</h2><div class="list">${S.products.filter(p => p.archived).map(p => `<div class="row card"><span>${esc(p.name)}</span><button data-pu="${esc(p.id)}">Show again</button></div>`).join('')}</div>` : ''}
+   <div class="acts"><button data-pe="${esc(p.id)}">Edit</button><button class="ghost" data-pa="${esc(p.id)}">Remove product</button></div></details>`; }).join('') || '<p class="m">No products yet.</p>'}</div>
+  ${S.products.some(p => p.archived) ? `<h2>Removed products</h2><p class="m">Not offered on new orders. Old orders and the profit numbers still use them.</p><div class="list">${S.products.filter(p => p.archived).map(p => { const used = S.orders.filter(o => (o.items || []).some(i => i.productId === p.id)).length; return `<div class="row card"><span>${esc(p.name)}<span class="m"> · ${used ? `in ${used} old order${used > 1 ? 's' : ''}` : 'never ordered'}</span></span><span class="row" style="gap:6px"><button data-pu="${esc(p.id)}">Bring back</button>${used ? '' : `<button class="danger" data-pdl="${esc(p.id)}">Delete for good</button>`}</span></div>`; }).join('')}</div>` : ''}
   ${historyBlock('product')}`;
 };
 V.products.bind = () => {
   $('#padd').onclick = () => editEntity('product', null);
   document.querySelectorAll('[data-pe]').forEach(b => b.onclick = () => editEntity('product', b.dataset.pe));
-  document.querySelectorAll('[data-pa]').forEach(b => b.onclick = async () => { await save('products', b.dataset.pa, {...rawOf('products', b.dataset.pa), archived: true}); toast('Hidden. Old orders keep it.'); });
+  document.querySelectorAll('[data-pa]').forEach(b => b.onclick = () => { const p = S.products.find(x => x.id === b.dataset.pa); ask(`<h3>Remove ${esc(p.name)}?</h3><p>It won't show on new orders any more. Orders you already made keep it, so your sales and profit stay correct. You can bring it back any time.</p>`, async () => { await save('products', p.id, {...rawOf('products', p.id), archived: true}); toast('Removed. Old orders keep it.'); }, 'Remove', true); });
+  document.querySelectorAll('[data-pdl]').forEach(b => b.onclick = () => { const p = S.products.find(x => x.id === b.dataset.pdl); ask(`<h3>Delete ${esc(p.name)} for good?</h3><p>It was never ordered, so nothing else changes. This can't be undone.</p>`, async () => { await del('products', p.id); for (const x of S.stock.filter(x => x.productId === p.id)) await del('stock', x.id); toast('Deleted'); }, 'Delete', true); });
   document.querySelectorAll('[data-pu]').forEach(b => b.onclick = async () => { await save('products', b.dataset.pu, {...rawOf('products', b.dataset.pu), archived: false}); });
   bindHistory();
 };
@@ -667,6 +692,50 @@ function historyBlock(kind) {
 function bindHistory() {
   document.querySelectorAll('[data-cdel]').forEach(b => b.onclick = () => ask('<h3>Undo this change?</h3><p>Orders from that date go back to the earlier value.</p>', () => del('changes', b.dataset.cdel), 'Undo change', true));
 }
+
+// ----- inventory (ready-made pieces on the shelf) -----
+V.inventory = () => {
+  const ps = S.products.filter(p => !p.archived || stockOf(p.id) !== 0);
+  const rows = ps.map(p => ({p, n: stockOf(p.id)}));
+  const total = rows.reduce((a, r) => a + Math.max(0, r.n), 0);
+  const d = today();
+  const worth = rows.reduce((a, r) => { const pr = priceRange(r.p, d); return a + (r.n > 0 && pr ? r.n * pr[0] : 0); }, 0);
+  const log = [...S.stock.map(x => ({...x, t: 'stock'})), ...S.orders.flatMap(o => o.status === 'Cancelled' ? [] : (o.items || []).filter(i => num(i.fromStock) > 0).map(i => ({t: 'order', o, productId: i.productId, qty: -num(i.fromStock), date: o.date})))]
+    .sort((a, b) => b.date.localeCompare(a.date) || (b.createdAt || '').localeCompare(a.createdAt || ''));
+  return `<div class="row"><h1>Inventory</h1><span class="row" style="gap:8px"><button id="sout">− Take out</button><button class="pri" id="sadd">+ Add stock</button></span></div>
+  <p class="sub">Pieces you've already printed and have ready. Add them here when you make them. When you take an order, fill in "From stock" and they come off this list by themselves.</p>
+  <div class="grid" style="margin:14px 0"><div class="card"><div class="m">Pieces ready</div><div class="big">${total}</div></div><div class="card"><div class="m">Worth at the lowest price</div><div class="big">${rs(worth)}</div></div></div>
+  <div class="scroll"><table class="stack"><thead><tr><th>Product</th><th class="n">In stock</th><th></th></tr></thead><tbody>
+  ${rows.map(r => `<tr><td>${esc(r.p.name)}${r.p.archived ? ' <span class="m">(removed)</span>' : ''}</td><td class="n"><strong class="${r.n < 0 ? 'bad' : ''}">${r.n}</strong></td><td><span class="row" style="gap:6px;justify-content:flex-end"><button class="ghost" data-sm="${esc(r.p.id)}" aria-label="One less">−1</button><button class="ghost" data-sp="${esc(r.p.id)}" aria-label="One more">+1</button></span></td></tr>`).join('') || '<tr><td colspan="3" class="m">No products yet.</td></tr>'}</tbody></table></div>
+  <h2>History</h2>${log.length ? `<div class="scroll"><table class="stack"><thead><tr><th>Date</th><th>Product</th><th>What</th><th class="n">Change</th><th></th></tr></thead><tbody>
+  ${log.slice(0, 200).map(x => `<tr><td>${fdate(x.date)}</td><td>${esc(S.products.find(p => p.id === x.productId)?.name || '?')}</td><td>${x.t === 'order' ? `<a href="#order-${esc(x.o.id)}">Order: ${esc(x.o.customer || 'no name')}</a>` : esc(x.note || (num(x.qty) > 0 ? 'Made' : 'Taken out'))}</td><td class="n ${num(x.qty) < 0 ? 'bad' : 'good'}">${num(x.qty) > 0 ? '+' : ''}${num(x.qty)}</td><td>${x.t === 'stock' ? `<button class="ghost" data-sdel="${esc(x.id)}">Undo</button>` : ''}</td></tr>`).join('')}</tbody></table></div>` : '<p class="m">Nothing yet.</p>'}`;
+};
+function stockForm(sign, pid) {
+  const ps = S.products.filter(p => !p.archived);
+  showDialog(`<h3>${sign > 0 ? 'Add ready pieces' : 'Take pieces out'}</h3><p class="m">${sign > 0 ? 'Pieces you printed ahead of an order.' : 'For gifts, samples, breakage or a miscount. Sold pieces come off by themselves through orders.'}</p><form id="sf"><div class="f" style="margin-top:12px">
+   <label style="grid-column:1/-1">Product<select name="productId" required><option value="">Pick…</option>${optList(ps, pid || '')}</select></label>
+   <label>How many<input name="qty" type="number" inputmode="numeric" min="1" step="1" required value="1"></label>
+   <label>Date<input name="date" type="date" required value="${today()}"></label>
+   <label style="grid-column:1/-1">Note <small>optional</small><input name="note" placeholder="${sign > 0 ? 'e.g. printed in white' : 'e.g. sample for shop'}"></label></div>
+   <div class="acts"><button class="pri">Save</button><button type="button" id="sc">Cancel</button></div></form>`, d => {
+    d.querySelector('#sc').onclick = () => d.close();
+    d.querySelector('#sf').onsubmit = async e => {
+      e.preventDefault(); const f = new FormData(e.target), q = Math.round(num(f.get('qty')));
+      if (q < 1) { toast('Enter how many'); return; }
+      if (sign < 0 && q > stockOf(f.get('productId'))) { toast('You only have ' + stockOf(f.get('productId')) + ' of those'); return; }
+      await save('stock', uid('s'), {productId: f.get('productId'), qty: sign * q, date: f.get('date'), note: f.get('note').trim(), createdAt: new Date().toISOString()});
+      d.close(); toast('Saved');
+    };
+  });
+}
+V.inventory.bind = () => {
+  $('#sadd').onclick = () => stockForm(1);
+  $('#sout').onclick = () => stockForm(-1);
+  const quick = async (pid, q) => { if (q < 0 && stockOf(pid) < 1) { toast('None left to take out'); return; } await save('stock', uid('s'), {productId: pid, qty: q, date: today(), note: q > 0 ? 'Made' : 'Taken out', createdAt: new Date().toISOString()}); };
+  document.querySelectorAll('[data-sp]').forEach(b => b.onclick = () => quick(b.dataset.sp, 1));
+  document.querySelectorAll('[data-sm]').forEach(b => b.onclick = () => quick(b.dataset.sm, -1));
+  document.querySelectorAll('[data-sdel]').forEach(b => b.onclick = () => ask('<h3>Undo this stock entry?</h3>', () => del('stock', b.dataset.sdel), 'Undo', true));
+};
 
 // ----- filaments -----
 V.filaments = () => {
