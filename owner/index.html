@@ -220,7 +220,7 @@ function orderCalc(o) {
     if (!f) return {it, qty, p, err: 'Pick a filament'};
     const c = pieceCost(p, date, f);
     if (!c.ok) return {it, qty, p, f, err: 'Check margin'};
-    return {it, qty, p, f, c, gross: c.unit * qty, designAll: c.design * qty, repeated: c.design * (qty - 1), cost: c.total * qty - c.design * (qty - 1)};
+    return {it, qty, p, f, c, gross: c.unit * qty, designAll: c.design * qty, repeatedCost: c.design * (qty - 1), repeated: c.design * (qty - 1) / (1 - c.margin), cost: c.total * qty - c.design * (qty - 1)};
   });
   const r = {lines, date, err: lines.find(l => l.err)?.err || (lines.length ? '' : 'Add a product')};
   r.gross = lines.reduce((a, l) => a + (l.gross || 0), 0);
@@ -423,14 +423,14 @@ function breakdown(l) {
   <tr class="h"><td>Total cost per piece</td><td class="n">${rs2(c.total)}</td></tr>
   ${R('Exact price', rs2(c.exact), `cost ÷ (1 − ${pct(c.margin)} margin)`)}
   ${R('<strong>Price per piece</strong>', `<strong>${rs(c.unit)}</strong>`, `nearest ₹49/₹99 (${c.unit - c.exact >= 0 ? '+' : '−'}${rs2(Math.abs(c.unit - c.exact))})`)}
-  ${l.qty > 1 ? R(`× ${l.qty} pieces`, rs(l.gross), `design charged ${l.qty} times = ${rs(l.designAll)}; repeated part ${rs(l.repeated)}`) : ''}
-  ${R('Cost of this line', rs2(l.cost), l.qty > 1 ? `${rs2(c.total)} × ${l.qty} − repeated design ${rs(l.repeated)} (design counted once)` : '')}
+  ${l.qty > 1 ? R(`× ${l.qty} pieces`, rs(l.gross), `design charged ${l.qty} times = ${rs(l.designAll)}; repeated part ${rs(l.repeatedCost)} cost, ${rs(l.repeated)} in the price with margin`) : ''}
+  ${R('Cost of this line', rs2(l.cost), l.qty > 1 ? `${rs2(c.total)} × ${l.qty} − repeated design ${rs(l.repeatedCost)} (design counted once)` : '')}
   </tbody></table>`;
 }
 function orderSummary(c, o) {
   return `<table class="bd"><tbody>
   <tr><td>Price before discount</td><td class="n">${rs(c.gross)}</td></tr>
-  ${c.repeated > 0 ? `<tr><td>Max discount<div class="x">the repeated design cost</div></td><td class="n">${rs(c.repeated)}</td></tr><tr><td>Lowest price you can go to<div class="x">(price − repeated design), rounded up to ₹49/₹99</div></td><td class="n">${rs(c.lowest)}</td></tr>` : '<tr><td colspan="2" class="x">No repeated design in this order, so no discount room from design.</td></tr>'}
+  ${c.repeated > 0 ? `<tr><td>Max discount<div class="x">the repeated design plus the margin added on it</div></td><td class="n">${rs(c.repeated)}</td></tr><tr><td>Lowest price you can go to<div class="x">(price − max discount), rounded up to ₹49/₹99</div></td><td class="n">${rs(c.lowest)}</td></tr>` : '<tr><td colspan="2" class="x">No repeated design in this order, so no discount room from design.</td></tr>'}
   <tr><td>Discount</td><td class="n">${c.discount ? '−' + rs(c.discount) : '—'}</td></tr>
   <tr class="tot"><td>Selling price${c.discount ? '<div class="x">after discount, moved to nearest ₹49/₹99</div>' : ''}</td><td class="n">${c.err ? esc(c.err) : rs(c.final)}</td></tr>
   <tr><td>Our cost<div class="x">design counted once per product</div></td><td class="n">${rs2(c.cost)}</td></tr>
