@@ -883,7 +883,7 @@ V.profit = () => {
    <h3 style="margin-top:18px">Whose money is in the bank account</h3><table class="bd"><tbody>
    ${t.partners.map(p => `<tr><td>${esc(p.name)}'s share, not taken yet</td><td class="n">${rs(Math.max(0, p.avail))}</td></tr>`).join('')}
    <tr><td>ETC.'s ${pct(t.keep)} share (reinvest)</td><td class="n">${rs(t.businessKeeps)}</td></tr>
-   ${Math.abs(t.bank - t.fund - t.partners.reduce((a, p) => a + Math.max(0, p.avail), 0) - t.businessKeeps) >= 1 ? `<tr><td>Other money<div class="x">costs partners paid that Settle Up pays back, minus setup bought with business money</div></td><td class="n">${rs(t.cash - t.partners.reduce((a, p) => a + Math.max(0, p.avail), 0) - t.businessKeeps)}</td></tr>` : ''}
+   ${Math.abs(t.bank - t.fund - t.partners.reduce((a, p) => a + Math.max(0, p.avail), 0) - t.businessKeeps) >= 1 ? `<tr><td>Expenses<div class="x">costs the partners paid from their own pockets; Settle Up pays them back from this</div></td><td class="n">${rs(t.cash - t.partners.reduce((a, p) => a + Math.max(0, p.avail), 0) - t.businessKeeps)}</td></tr>` : ''}
    <tr><td>Emergency fund</td><td class="n">${rs(t.fund)}</td></tr>
    <tr class="tot"><td>Total in the bank</td><td class="n">${rs(t.bank)}</td></tr></tbody></table>
    <p class="note">Shares use money actually received, not orders still unpaid, so nobody takes out cash the business hasn't collected yet. If ${rs(t.due)} still to collect comes in, the shares grow.</p></div>
