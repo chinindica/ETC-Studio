@@ -80,6 +80,7 @@ summary{cursor:pointer;font-weight:600;min-height:28px}
 .line{display:grid;gap:8px;grid-template-columns:2fr 70px 2fr 110px 44px;align-items:end;background:var(--panel);padding:10px;border-radius:8px;margin-bottom:8px}
 @media(max-width:600px){.line{grid-template-columns:1fr 80px}.line .fil{grid-column:1/2}.line .stk{grid-column:1/2}.line .del{grid-column:2/3}}
 .stk small{display:block;font-weight:400}
+.pp{grid-column:1/-1;display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));align-items:end;border-top:1px dashed var(--line,#ddd);padding-top:8px;margin-top:2px}
 .price{position:sticky;bottom:0;background:var(--bg);border-top:3px solid var(--ink);padding:12px 0;margin-top:16px;z-index:5}
 .hnew{min-height:38px}@media(max-width:700px){.hnew{display:none}}@media(min-width:701px){.fab{display:none!important}}
 @media(min-width:900px){#olist{display:grid;grid-template-columns:1fr 1fr}main{padding:28px 24px}}
@@ -220,20 +221,25 @@ function orderCalc(o) {
     if (!f) return {it, qty, p, err: 'Pick a filament'};
     const c = pieceCost(p, date, f);
     if (!c.ok) return {it, qty, p, f, err: 'Check margin'};
-    return {it, qty, p, f, c, gross: c.unit * qty, designAll: c.design * qty, repeatedCost: c.design * (qty - 1), repeated: c.design * (qty - 1) / (1 - c.margin), cost: c.total * qty - c.design * (qty - 1)};
+    const price = num(it.price) > 0 ? Math.round(num(it.price)) : c.unit;
+    return {it, qty, p, f, c, price, off: c.unit - price, net: price * qty, gross: c.unit * qty, designAll: c.design * qty, repeatedCost: c.design * (qty - 1), repeated: c.design * (qty - 1) / (1 - c.margin), cost: c.total * qty - c.design * (qty - 1)};
   });
   const r = {lines, date, err: lines.find(l => l.err)?.err || (lines.length ? '' : 'Add a product')};
   r.gross = lines.reduce((a, l) => a + (l.gross || 0), 0);
   r.repeated = lines.reduce((a, l) => a + (l.repeated || 0), 0);
   r.cost = lines.reduce((a, l) => a + (l.cost || 0), 0);
-  r.discount = Math.max(0, num(o.discount));
+  r.net = lines.reduce((a, l) => a + (l.net || 0), 0);           // after per-piece prices
+  r.lineDisc = r.gross - r.net;
+  r.discount = Math.max(0, num(o.discount));                       // extra off the whole order
   r.lowest = r.repeated > 0 ? ceil9(r.gross - r.repeated) : null;
-  if (!r.err && r.discount >= r.gross && r.discount > 0) r.err = 'Discount too big';
-  r.final = r.err ? 0 : (r.discount === 0 ? r.gross : round9(r.gross - r.discount));
+  if (!r.err && r.discount >= r.net && r.discount > 0) r.err = 'Discount too big';
+  r.final = r.err ? 0 : (r.discount === 0 ? r.net : round9(r.net - r.discount));
+  r.totalOff = r.gross - r.final;
+  r.qty = lines.reduce((a, l) => a + (l.qty || 0), 0);
   r.profit = r.final - r.cost; r.margin = r.final ? r.profit / r.final : 0;
   r.received = (o.payments || []).reduce((a, p) => a + num(p.amount), 0);
   r.due = o.status === 'Cancelled' ? 0 : r.final - r.received;
-  r.belowLowest = r.lowest != null && r.discount > 0 && r.final < r.lowest;
+  r.belowLowest = r.lowest != null && r.totalOff > 0 && r.final < r.lowest;
   return r;
 }
 
@@ -431,8 +437,10 @@ function orderSummary(c, o) {
   return `<table class="bd"><tbody>
   <tr><td>Price before discount</td><td class="n">${rs(c.gross)}</td></tr>
   ${c.repeated > 0 ? `<tr><td>Max discount<div class="x">the repeated design plus the margin added on it</div></td><td class="n">${rs(c.repeated)}</td></tr><tr><td>Lowest price you can go to<div class="x">(price − max discount), rounded up to ₹49/₹99</div></td><td class="n">${rs(c.lowest)}</td></tr>` : '<tr><td colspan="2" class="x">No repeated design in this order, so no discount room from design.</td></tr>'}
-  <tr><td>Discount</td><td class="n">${c.discount ? '−' + rs(c.discount) : '—'}</td></tr>
-  <tr class="tot"><td>Selling price${c.discount ? '<div class="x">after discount, moved to nearest ₹49/₹99</div>' : ''}</td><td class="n">${c.err ? esc(c.err) : rs(c.final)}</td></tr>
+  ${c.lines.filter(l => l.off).map(l => `<tr><td>${esc(l.p.name)}: ${rs(l.c.unit)} → ${rs(l.price)} per piece<div class="x">${pct(l.off / l.c.unit)} off × ${l.qty}</div></td><td class="n">${l.off > 0 ? '−' : '+'}${rs(Math.abs(l.off * l.qty))}</td></tr>`).join('')}
+  <tr><td>Discount on whole order</td><td class="n">${c.discount ? '−' + rs(c.discount) : '—'}</td></tr>
+  <tr class="tot"><td>Selling price${c.discount ? '<div class="x">after discount, moved to nearest ₹49/₹99</div>' : ''}${!c.err && c.totalOff ? `<div class="x">${rs(c.totalOff)} off in total (${pct(c.totalOff / c.gross)})</div>` : ''}</td><td class="n">${c.err ? esc(c.err) : rs(c.final)}</td></tr>
+  ${!c.err && c.lines.length === 1 && c.qty > 1 ? `<tr><td>Per piece</td><td class="n">${rs2(c.final / c.qty)}</td></tr>` : ''}
   <tr><td>Our cost<div class="x">design counted once per product</div></td><td class="n">${rs2(c.cost)}</td></tr>
   <tr><td><strong>Profit</strong></td><td class="n ${c.profit < 0 ? 'bad' : 'good'}"><strong>${rs(c.profit)}</strong> (${pct(c.margin)})</td></tr>
   ${o ? `<tr><td>Received so far</td><td class="n">${rs(c.received)}</td></tr><tr><td>Still to collect</td><td class="n">${rs(Math.max(0, c.due))}</td></tr>` : ''}
@@ -495,7 +503,8 @@ function orderForm(edit) {
    <datalist id="custs">${[...new Set(S.orders.map(o => o.customer).filter(Boolean))].map(c => `<option value="${esc(c)}">`).join('')}</datalist>
    <h2>What they want</h2><div id="lines"></div><button type="button" id="addl">+ Add another product</button>
    <h2>Discount &amp; notes</h2><div class="f">
-   <label>Discount on whole order (₹)<input name="discount" type="number" inputmode="decimal" min="0" step="any" value="${draft.discount || ''}" placeholder="0"></label>
+   <label>Extra discount on whole order (₹)<input name="discount" type="number" inputmode="decimal" min="0" step="any" value="${draft.discount || ''}" placeholder="0"></label>
+   <label>or as % off<input name="discPct" type="number" inputmode="decimal" min="0" max="99" step="any" placeholder="0"></label>
    ${edit ? '' : '<label class="chk" style="align-self:end;min-height:44px"><input type="checkbox" name="prepaid"> Prepaid: customer paid the full price now</label><label>Or advance paid now (₹) <small>optional</small><input name="paidNow" type="number" inputmode="decimal" min="0" step="any"></label>'}
    <label style="grid-column:1/-1">Note <small>optional</small><textarea name="note" rows="2">${esc(draft.note || '')}</textarea></label></div>
    <div class="price" id="pv"></div>
@@ -509,13 +518,27 @@ function drawLines() {
    <label>Qty<input data-k="qty" type="number" inputmode="numeric" min="1" step="1" value="${esc(it.qty)}"></label>
    <label class="fil">Filament / colour<select data-k="filamentId"><option value="">Pick…</option>${optList(fils, it.filamentId, f => filName(f) + ' · ₹' + filPriceAt(f, draft.date) + '/kg')}</select></label>
    ${stockField(it)}
-   <button type="button" class="ghost del" data-rm="${i}" aria-label="Remove line" ${draft.items.length < 2 ? 'disabled' : ''}>✕</button></div>`).join('');
+   <button type="button" class="ghost del" data-rm="${i}" aria-label="Remove line" ${draft.items.length < 2 ? 'disabled' : ''}>✕</button>
+   ${ppRow(it)}</div>`).join('');
 }
 // how many of a product are ready on the shelf (ignores the order being edited)
 function stockOf(pid, skipOrder) {
   const added = S.stock.filter(x => x.productId === pid).reduce((a, x) => a + num(x.qty), 0);
   const used = S.orders.filter(o => o.status !== 'Cancelled' && o.id !== skipOrder).reduce((a, o) => a + (o.items || []).filter(i => i.productId === pid).reduce((b, i) => b + num(i.fromStock), 0), 0);
   return added - used;
+}
+function listPrice(it) {
+  const p = S.products.find(x => x.id === it.productId), f = S.filaments.find(x => x.id === it.filamentId);
+  if (!p || !f) return 0; const c = pieceCost(p, draft.date || today(), f); return c.ok ? c.unit : 0;
+}
+function ppRow(it) {
+  const u = listPrice(it);
+  if (!u) return '<div class="pp m">Pick a product and filament to see the price per piece.</div>';
+  const pr = num(it.price) > 0 ? num(it.price) : '';
+  return `<div class="pp"><div><div class="m">Price per piece</div><strong>${rs(u)}</strong></div>
+   <label>Your price per piece <small>optional</small><input data-k="price" type="number" inputmode="decimal" min="1" step="1" value="${pr}" placeholder="${u}"></label>
+   <label>or % off<input data-k="pct" type="number" inputmode="decimal" min="0" max="99" step="any" value="${pr ? +((1 - pr / u) * 100).toFixed(1) : ''}" placeholder="0"></label>
+   <div><div class="m">Line total</div><strong data-lt>${rs((pr || u) * Math.max(1, Math.round(num(it.qty) || 1)))}</strong></div></div>`;
 }
 function stockField(it) {
   if (!it.productId) return '<span class="stk"></span>';
@@ -528,7 +551,7 @@ function drawPreview() {
   const c = orderCalc(draft);
   const pv = $('#pv'); if (!pv) return;
   if (c.lines.every(l => !l.p)) { pv.innerHTML = '<p class="m">Pick a product and filament to see the price.</p>'; return; }
-  pv.innerHTML = `<div class="row"><div><div class="m">Selling price</div><div class="big" style="font-size:30px">${c.err ? `<span class="err">${esc(c.err)}</span>` : rs(c.final)}</div></div>
+  pv.innerHTML = `<div class="row"><div><div class="m">Selling price</div><div class="big" style="font-size:30px">${c.err ? `<span class="err">${esc(c.err)}</span>` : rs(c.final)}</div>${!c.err && c.totalOff ? `<div class="m">was ${rs(c.gross)} · ${rs(c.totalOff)} off (${pct(c.totalOff / c.gross)})</div>` : ''}${!c.err && c.lines.length === 1 && c.qty > 1 ? `<div class="m">${rs2(c.final / c.qty)} per piece</div>` : ''}</div>
    <div style="text-align:end">${c.err ? '' : `<div class="${c.profit < 0 ? 'bad' : 'good'}"><strong>Profit ${rs(c.profit)}</strong> · ${pct(c.margin)}</div>`}
    ${c.repeated > 0 ? `<div class="m">Max discount ${rs(c.repeated)} · lowest ${rs(c.lowest)}</div>` : ''}</div></div>
    ${c.belowLowest ? '<p class="err">Below the lowest price.</p>' : ''}
@@ -539,7 +562,14 @@ const formBind = () => {
   const f = $('#of');
   f.addEventListener('input', e => {
     const t = e.target, line = t.closest('.line');
-    if (line) { draft.items[+line.dataset.i][t.dataset.k] = t.dataset.k === 'qty' ? t.value : t.value; }
+    if (line) {
+      const it = draft.items[+line.dataset.i], u = listPrice(it);
+      if (t.dataset.k === 'pct') { it.price = t.value === '' ? '' : Math.round(u * (1 - num(t.value) / 100)); const pi = line.querySelector('[data-k=price]'); if (pi) pi.value = it.price; }
+      else { it[t.dataset.k] = t.value; if (t.dataset.k === 'price') { const pc = line.querySelector('[data-k=pct]'); if (pc) pc.value = num(t.value) > 0 && u ? +((1 - num(t.value) / u) * 100).toFixed(1) : ''; } }
+      const lt = line.querySelector('[data-lt]'); if (lt && u) lt.textContent = rs((num(it.price) > 0 ? num(it.price) : u) * Math.max(1, Math.round(num(it.qty) || 1)));
+    }
+    else if (t.name === 'discPct') { const c0 = orderCalc({...draft, discount: 0}); draft.discount = t.value === '' ? '' : Math.round(c0.net * num(t.value) / 100); $('[name=discount]').value = draft.discount; }
+    else if (t.name === 'discount') { draft.discount = t.value; const c0 = orderCalc({...draft, discount: 0}); $('[name=discPct]').value = num(t.value) > 0 && c0.net ? +(num(t.value) / c0.net * 100).toFixed(1) : ''; }
     else if (t.name) draft[t.name] = t.type === 'checkbox' ? t.checked : t.value;
     if (t.name === 'prepaid') { const pn = $('[name=paidNow]'); if (pn) { pn.disabled = t.checked; if (t.checked) { pn.value = ''; draft.paidNow = ''; } } }
     if (t.name === 'date') drawLines();
@@ -547,7 +577,7 @@ const formBind = () => {
   });
   f.addEventListener('change', e => {
     const line = e.target.closest('.line');
-    if (e.target.tagName === 'SELECT') { if (line) draft.items[+line.dataset.i][e.target.dataset.k] = e.target.value; if (e.target.dataset.k === 'productId') { const it = draft.items[+line.dataset.i]; it.fromStock = ''; drawLines(); } drawPreview(); }
+    if (e.target.tagName === 'SELECT') { if (line) draft.items[+line.dataset.i][e.target.dataset.k] = e.target.value; if (e.target.dataset.k === 'productId') { const it = draft.items[+line.dataset.i]; it.fromStock = ''; it.price = ''; } drawLines(); drawPreview(); }
   });
   $('#lines').onclick = e => { const b = e.target.closest('[data-rm]'); if (b) { draft.items.splice(+b.dataset.rm, 1); drawLines(); drawPreview(); } };
   $('#addl').onclick = () => { const last = draft.items[draft.items.length - 1]; draft.items.push({productId: '', qty: 1, filamentId: last?.filamentId || ''}); drawLines(); drawPreview(); };
@@ -555,6 +585,7 @@ const formBind = () => {
     e.preventDefault();
     const c = orderCalc(draft);
     if (c.err) { toast(c.err); return; }
+    if (c.lines.some(l => l.price <= 0)) { toast('Price per piece must be more than 0'); return; }
     for (const it of draft.items) {
       const want = Math.max(0, Math.round(num(it.fromStock))), q = Math.max(1, Math.round(num(it.qty) || 1));
       if (want > q) { toast('From stock can\'t be more than the quantity'); return; }
@@ -563,7 +594,7 @@ const formBind = () => {
     }
     const id = draft.id || uid('o');
     const rec = {date: draft.date, customer: draft.customer.trim(), phone: (draft.phone || '').trim(), status: draft.status,
-      items: draft.items.map(i => { const r = {productId: i.productId, qty: Math.max(1, Math.round(num(i.qty) || 1)), filamentId: i.filamentId}; const fs = Math.round(num(i.fromStock)); if (fs > 0) r.fromStock = fs; return r; }),
+      items: draft.items.map(i => { const r = {productId: i.productId, qty: Math.max(1, Math.round(num(i.qty) || 1)), filamentId: i.filamentId}; const fs = Math.round(num(i.fromStock)); if (fs > 0) r.fromStock = fs; const pr = Math.round(num(i.price)); if (pr > 0 && pr !== listPrice(i)) r.price = pr; return r; }),
       discount: Math.max(0, num(draft.discount)), note: draft.note || '', payments: draft.payments || [], createdAt: draft.createdAt || new Date().toISOString()};
     if (draft.completedOn) rec.completedOn = draft.completedOn;
     if (!draft.id && draft.prepaid) rec.payments = [{date: draft.date, amount: c.final, note: 'Prepaid'}];
