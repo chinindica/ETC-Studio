@@ -862,10 +862,47 @@ V.settle.bind = () => {
 };
 
 // ----- profit & cashouts -----
+// ----- break-even: cumulative money in vs everything spent -----
+const isFundExp = e => /emergency fund/i.test(e.what || '');   // money parked in the bank, not spent
+function breakEven() {
+  const ev = [];
+  S.orders.forEach(o => (o.payments || []).forEach(p => ev.push({d: p.date, v: num(p.amount)})));
+  S.expenses.filter(e => !isFundExp(e)).forEach(e => ev.push({d: e.date, v: -num(e.amount)}));
+  ev.sort((a, b) => a.d.localeCompare(b.d));
+  const days = []; let net = 0, inn = 0, out = 0;
+  ev.forEach(e => { net += e.v; if (e.v > 0) inn += e.v; else out -= e.v; const last = days[days.length - 1]; if (last && last.d === e.d) { last.net = net; last.inn = inn; last.out = out; } else days.push({d: e.d, net, inn, out}); });
+  if (days.length && days[days.length - 1].d < today()) days.push({d: today(), net, inn, out});
+  const firstSale = ev.find(e => e.v > 0)?.d;
+  let eta = null;
+  if (net < 0 && firstSale) { const n = (new Date(today()) - new Date(firstSale)) / 864e5 + 1; const perDay = (inn - (out - S.expenses.filter(e => !isFundExp(e) && e.category === 'Setup (one-time)').reduce((a, e) => a + num(e.amount), 0))) / n; if (perDay > 0 && n >= 3) { const dd = new Date(today()); dd.setDate(dd.getDate() + Math.ceil(-net / perDay)); eta = dd.toISOString().slice(0, 10); } }
+  const evenDay = days.find((x, i) => x.net >= 0 && i > 0 && days[i - 1].net < 0)?.d;
+  return {days, net, inn, out, eta, evenDay};
+}
+function breakEvenChart(b) {
+  if (b.days.length < 2) return '<p class="m">The chart appears once there are a few days of sales and expenses.</p>';
+  const W = 800, H = 240, L = 64, R = 12, T = 14, B = 28;
+  const t0 = +new Date(b.days[0].d), t1 = Math.max(+new Date(b.days[b.days.length - 1].d), t0 + 864e5);
+  const lo = Math.min(0, ...b.days.map(x => x.net)), hi = Math.max(0, ...b.days.map(x => x.net)) || -lo * 0.1;
+  const X = d => L + (+new Date(d) - t0) / (t1 - t0) * (W - L - R), Y = v => T + (hi - v) / (hi - lo) * (H - T - B);
+  let path = ''; b.days.forEach((x, i) => { path += (i ? `H${X(x.d).toFixed(1)}V${Y(x.net).toFixed(1)}` : `M${X(x.d).toFixed(1)},${Y(x.net).toFixed(1)}`); });
+  const realHi = Math.max(0, ...b.days.map(x => x.net)), ticks = [lo, lo / 2, 0, realHi > 0 ? realHi : null].filter(v => v != null && (v !== 0 || true));
+  const last = b.days[b.days.length - 1];
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block" role="img" aria-label="Money recovered over time">
+   ${ticks.map(v => `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)" ${v === 0 ? 'stroke-width="2" stroke="var(--ink)" stroke-dasharray="5 4"' : ''}/>${v === 0 ? `<text x="${W - R}" y="${Y(0) - 6}" text-anchor="end" font-size="12" font-weight="600" fill="var(--ink)">Break-even</text><text x="${L - 8}" y="${Y(v) + 4}" text-anchor="end" font-size="12" fill="var(--muted)">₹0</text>` : `<text x="${L - 8}" y="${Y(v) + 4}" text-anchor="end" font-size="12" fill="var(--muted)">${rs(v)}</text>`}`).join('')}
+   <path d="${path}" fill="none" stroke="${b.net >= 0 ? 'var(--good)' : 'var(--accent)'}" stroke-width="2.5" stroke-linejoin="round"/>
+   <circle cx="${X(last.d)}" cy="${Y(last.net)}" r="4.5" fill="${b.net >= 0 ? 'var(--good)' : 'var(--accent)'}"/>
+   <text x="${L}" y="${H - 8}" font-size="12" fill="var(--muted)">${fdate(b.days[0].d)}</text><text x="${W - R}" y="${H - 8}" font-size="12" fill="var(--muted)" text-anchor="end">${fdate(last.d)}</text></svg>`;
+}
 V.profit = () => {
   const {t, months} = money();
+  const be = breakEven(), got = be.out ? Math.min(1, be.inn / be.out) : 1;
   const mt = months.reduce((a, m) => ({orders: a.orders + m.orders, sales: a.sales + m.sales, running: a.running + m.running, received: a.received + m.received}), {orders: 0, sales: 0, running: 0, received: 0});
   return `<h1>Profit &amp; cashouts</h1><p class="sub">Any partner can take out their ${pct(t.share)} share whenever they want, up to what they've earned so far.</p>
+  <h2>Break-even</h2><div class="card"><div class="row"><div><div class="m">${be.net >= 0 ? 'All invested money is back' : 'Still to earn back'}</div><div class="big ${be.net >= 0 ? 'good' : ''}" style="font-size:30px">${be.net >= 0 ? rs(be.net) + ' ahead' : rs(-be.net)}</div></div>
+   <div style="text-align:end"><div class="m">${rs(be.inn)} received of ${rs(be.out)} spent</div><div><strong>${pct(got)}</strong> recovered</div>${be.evenDay ? `<div class="good">Broke even on ${fdate(be.evenDay)}</div>` : be.eta ? `<div class="m">At the current pace: around ${fdate(be.eta)}</div>` : ''}</div></div>
+   <div class="bar" style="margin:10px 0"><i style="width:${(got * 100).toFixed(1)}%"></i></div>
+   ${breakEvenChart(be)}
+   <p class="m" style="margin-bottom:0">The line is money received from customers minus everything spent (printer, filament, tools, all expenses). Break-even is when it crosses the dashed line. The emergency fund isn't counted, because it's still in the bank.</p></div>
   <div class="grid" style="margin-top:16px">${t.partners.map(p => `<div class="card"><div class="row"><h3>${esc(p.name)}</h3><span class="m">${pct(t.share)} share</span></div>
     <div class="big" style="font-size:30px;margin-top:6px">${rs(Math.max(0, p.avail))}</div><div class="m">available to cash out</div>
     <div class="bar"><i style="width:${p.earned ? Math.min(100, p.taken / p.earned * 100) : 0}%"></i></div>
